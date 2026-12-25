@@ -18,7 +18,7 @@ const click=id=>el(id)?.click();
 const auxElapsed=()=>{const a=state.auxClock;return a?Math.max(0,Math.floor((a.elapsedMs+(a.startedAt?Date.now()-a.startedAt:0))/1000)):0;};
 const count=(arr,team)=>arr.filter(c=>c.team===team).length;
 const origRender=render;
-let mode='dt',pre=false;
+let mode='dt',pre=false,upcomingMatch=null;
 const header=document.createElement('div');header.className='fv-toolbar';
 header.innerHTML='<button type="button" id="fvHome" class="fv-icon" aria-label="Volver a Mi club">‹</button><label class="fv-mode-label"><span>Modo de control</span><select id="fvMode">'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><button type="button" id="fvNew" class="fv-small">＋ Nuevo partido</button>';
 root.querySelector('.view-switch').insertAdjacentElement('afterend',header);
@@ -159,7 +159,7 @@ function renderBoard(){
  if(san.dataset.sig!==sig){san.dataset.sig=sig;san.replaceChildren(...active.map(c=>{const b=document.createElement('div');b.textContent='🟨 '+(c.player||'Jugador')+' · '+(c.team==='home'?'Local':'Visita')+' · '+fmt(sanctionRemaining(c));return b}))}
  san.hidden=!active.length;
  el('fvUndo').disabled=!actionUndo||state.period>2;text('fvLast',el('lastAction').classList.contains('hidden')?'Sin corrección pendiente':el('lastActionText').textContent);
- if(pre){refreshSquad();text('fvMatchStatus',state.archivePending?'HISTORIAL PENDIENTE':state.period===3?'ÚLTIMO PARTIDO':hasActivity()?'PARTIDO EN CURSO':state.matchPrepared?'PARTIDO PREPARADO':'PRÓXIMO PARTIDO');text('fvMatchTitle',state.matchPrepared||hasActivity()?home+' vs '+away:'Prepara tu próximo encuentro');text('fvMatchInfo',state.matchContext?.round|| (hasActivity()?state.scores.join(' – ')+' · '+fmt(state.elapsed):'Elige campeonato y rival en un paso.'));text('fvContinue',hasActivity()&&state.period!==3?'Continuar partido':'Ir al marcador')}
+ if(pre){refreshSquad();text('fvMatchStatus',state.archivePending?'HISTORIAL PENDIENTE':state.period===3?'ÚLTIMO PARTIDO':hasActivity()?'PARTIDO EN CURSO':state.matchPrepared?'PARTIDO PREPARADO':'PRÓXIMO PARTIDO');text('fvMatchTitle',state.matchPrepared||hasActivity()?home+' vs '+away:upcomingMatch?home+' vs '+upcomingMatch.rival:'Prepara tu próximo encuentro');text('fvMatchInfo',state.matchContext?.round|| (hasActivity()?state.scores.join(' – ')+' · '+fmt(state.elapsed):upcomingMatch?upcomingMatch.round+' · '+upcomingMatch.when:'Elige campeonato y rival en un paso.'));text('fvContinue',hasActivity()&&state.period!==3?'Continuar partido':'Ir al marcador')}
 }
 render=function(...a){const v=origRender.apply(this,a);renderBoard();return v};
 const prevLast=setLastAction;
@@ -174,7 +174,7 @@ function settings(tab){const b=el('fHubSettingsButton');if(!b){alert('Los ajuste
 dashboard.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{
  switch(b.dataset.route){case'roster':drawRoster();safeModal(roster);break;case'competition':settings('hubTabComp');break;case'people':location.assign('/Marcador-futbolito/usuarios/?club='+encodeURIComponent(slug));break;case'identity':settings('hubTabLook');break;case'settings':settings('hubTabGame');break;case'social':if(el('fHubSocial'))safeModal(el('fHubSocial'));break}
 });
-window.FutbolitoUI={mode:()=>mode,selectMode,showDashboard:setPre,hasActivity,prefs:()=>({...prefs}),applySettings(opts){Object.assign(prefs,opts);persist();if(!hasActivity())state.yellowSeconds=prefs.yellowSeconds;selectMode(prefs.mode);render()},prepared(){setPre(false);render()},updateRole(isManager){for(const b of dashboard.querySelectorAll('[data-route="people"],[data-route="identity"]'))b.hidden=!isManager;el('fvRosterEdit').hidden=!isManager},refresh:renderBoard};
+window.FutbolitoUI={upcoming(next){upcomingMatch=next;renderBoard()},mode:()=>mode,selectMode,showDashboard:setPre,hasActivity,prefs:()=>({...prefs}),applySettings(opts){Object.assign(prefs,opts);persist();if(!hasActivity())state.yellowSeconds=prefs.yellowSeconds;selectMode(prefs.mode);render()},prepared(){setPre(false);render()},updateRole(isManager){for(const b of dashboard.querySelectorAll('[data-route="people"],[data-route="identity"]'))b.hidden=!isManager;el('fvRosterEdit').hidden=!isManager},refresh:renderBoard};
 const savedMode=new URLSearchParams(location.search).get('vista');selectMode(savedMode==='rapida'?'quick':savedMode==='completa'?'classic':prefs.mode);
 if(!state.yellowSeconds)state.yellowSeconds=prefs.yellowSeconds;
 const observer=new MutationObserver(()=>{if(document.documentElement.classList.contains('futbolito-unlocked')){text('fvClubName',el('authorizedClub')?.textContent||slug);renderBoard();if(new URLSearchParams(location.search).get('previo')==='1'&&!window.__fvPreOpened){window.__fvPreOpened=true;setPre(true)}}});

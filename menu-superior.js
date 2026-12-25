@@ -28,7 +28,7 @@ try{
   if(r.error||!r.data)throw Error("No tienes permisos para este club.");
   return r.data;
  }
- window.FutbolitoHub={db,slug,getClub,prefs:()=>({...prefs}),
+ window.FutbolitoHub={db,slug,getClub,prefs:()=>({...prefs}),setRules(r){if(typeof r.showYellowPopup==="boolean")prefs.showYellowPopup=r.showYellowPopup;if(typeof r.resetFouls==="boolean")prefs.resetFouls=r.resetFouls;persist();},
   notify:message=>{const e=$("hubQrStatus");if(e)e.textContent=message;}};
 
  async function loadExtension(path){
@@ -46,6 +46,7 @@ try{
  await loadExtension("menu-torneos.js");
  window.FutbolitoTorneos?.checkRole().catch(()=>{});
   await loadExtension("registro-jugadores.js");
+ await loadExtension("editor-foto.js");
  await loadExtension("publicacion-mvp.js");
   await loadExtension("publicacion-redes.js");
   await loadExtension("publicacion-prepartido.js");

@@ -44,19 +44,36 @@ async function fetchAllHistory(db){
  }
  throw Error("El historial supera 50.000 partidos. Contacta al administrador para cargar el resto.");
 }
+let choicesAt=0,choicesPromise=null;
+async function queryMatchOptions(force=false){
+ if(!club)return;
+ if(!force&&Date.now()-choicesAt<30000)return;
+ if(choicesPromise)return choicesPromise;
+ choicesPromise=(async()=>{
+  const db=await api();
+  const [o,c]=await Promise.all([
+   db.from("club_opponents").select("id,name").eq("club_id",club.id).order("name"),
+   db.from("club_competitions").select("id,name,format,status").eq("club_id",club.id).order("created_at",{ascending:false})
+  ]);
+  for(const r of [o,c])if(r.error)throw r.error;
+  opponents=o.data||[];competitions=c.data||[];
+  const ids=competitions.map(x=>x.id);
+  const f=ids.length?await db.from("competition_fixtures").select("id,competition_id,opponent_id,round_name,scheduled_at,scheduled_on,status,venue").in("competition_id",ids).order("created_at",{ascending:false}).limit(1000):{data:[]};
+  if(f.error)throw f.error;fixtures=f.data||[];choicesAt=Date.now();
+  updateUpcoming();
+ })();try{await choicesPromise}finally{choicesPromise=null}
+}
+function updateUpcoming(){
+ const ids=new Set(squadCompetitions().filter(c=>c.status!=="archived").map(c=>c.id));
+ const list=fixtures.filter(f=>ids.has(f.competition_id)&&f.status==="scheduled");
+ const now=Date.now();
+ const next=list.filter(f=>f.scheduled_at&&new Date(f.scheduled_at).getTime()>=now).sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at))[0]||list.find(f=>!f.scheduled_at&&!f.scheduled_on);
+ window.FutbolitoUI?.upcoming(next?{rival:fixtureRival(next),round:next.round_name,when:next.scheduled_at?localDate(next.scheduled_at):"Sin horario confirmado",competitionId:next.competition_id}:null);
+}
 async function queryAll(){
  if(!club)return;
  const db=await api();
- const [o,c,f,h]=await Promise.all([
-  db.from("club_opponents").select("id,name").eq("club_id",club.id).order("name"),
-  db.from("club_competitions").select("id,name,format,status").eq("club_id",club.id).order("created_at",{ascending:false}),
-  db.from("competition_fixtures").select("id,competition_id,opponent_id,round_name,scheduled_at,scheduled_on,status,venue").order("created_at",{ascending:false}).limit(200),
-  fetchAllHistory(db)
- ]);
- for(const r of [o,c,f])if(r.error)throw r.error;
- opponents=o.data||[];competitions=c.data||[];
- const ids=new Set(competitions.map(x=>x.id));
- fixtures=(f.data||[]).filter(x=>ids.has(x.competition_id));
+ const [,h]=await Promise.all([queryMatchOptions(true),fetchAllHistory(db)]);
  history=h.sort((a,b)=>{
   const da=a.played_on||(a.ended_at||a.created_at||"").slice(0,10);
   const db=b.played_on||(b.ended_at||b.created_at||"").slice(0,10);
@@ -68,11 +85,10 @@ function chooseOpponent(id){
  const o=opponents.find(x=>x.id===id);
  if(!o)throw Error("Selecciona primero un rival.");
  if(typeof state==="undefined")throw Error("El marcador no está listo.");
- if((state.goals?.length||state.elapsed||0)>0 &&
- !confirm("Ya hay actividad registrada en el marcador. ¿Cambiar el rival sin reiniciar el partido?"))return;
+ if(window.FutbolitoUI?.hasActivity())throw Error("Ya hay actividad registrada. Finaliza o reinicia el partido antes de cambiar el rival.");
  const input=$("awayName");if(input)input.value=o.name;
  state.awayName=o.name;
- state.matchContext={...ctx,round:fixtures.find(f=>f.id===ctx.fixtureId)?.round_name||""};state.matchPrepared=true;
+ state.matchContext={...ctx,round:fixtures.find(f=>f.id===ctx.fixtureId)?.round_name||""};state.matchPrepared=true;state.localMatchId=crypto.randomUUID();
  if(typeof render==="function")render();
  if(typeof save==="function")save();
  message("Rival cargado: "+o.name+". Puedes comenzar el encuentro.");
@@ -583,6 +599,7 @@ function createNewModal(){
  <details><summary>Fecha, hora, sede y reglas (opcional)</summary>
  <label>Fecha y hora<input id="fvDate" type="datetime-local"></label><label>Sede<input id="fvVenue" maxlength="120" placeholder="Ej.: La Araucana"></label>
  <label>Minutos por tiempo<input id="fvHalfMinutes" type="number" min="1" max="90" required></label>
+ <label>Duración amarilla (minutos)<input id="fvPrepYellow" type="number" min="0.5" max="30" step="0.5" required></label><label class="fv-check"><input id="fvPrepPopup" type="checkbox"> Mostrar sanción flotante</label><label class="fv-check"><input id="fvPrepReset" type="checkbox"> Reiniciar faltas en el segundo tiempo</label><label class="fv-check"><input id="fvRememberRules" type="checkbox"> Recordar reglas para este campeonato</label>
  <label>Modo de control<select id="fvPrepMode"><option value="dt">Modo DT</option><option value="quick">Control rápido</option><option value="teams">Dos equipos</option><option value="pitch">Modo cancha</option><option value="classic">Vista detallada</option></select></label>
  </details><p id="fvNewStatus" role="status"></p>
  <button type="submit" class="fv-primary" id="fvNewSubmit">Preparar partido</button>
@@ -591,7 +608,7 @@ function createNewModal(){
  document.body.append(d);
  $("fvNewClose").onclick=()=>{if(!newBusy)d.close()};
  d.addEventListener("cancel",e=>{if(newBusy)e.preventDefault()});
- $("fvCompetition").onchange=()=>{showNewFields();$("fvRound").value="";$("fvDate").value="";$("fvVenue").value=""};
+ $("fvCompetition").onchange=()=>{showNewFields();loadRules();$("fvRound").value="";$("fvDate").value="";$("fvVenue").value=""};
  $("fvRound").onchange=()=>{
   const match=fixtures.find(f=>f.competition_id===$("fvCompetition").value&&norm(f.round_name)===norm($("fvRound").value));
   if(match){$("fvRival").value=fixtureRival(match);$("fvDate").value=matchDateLocal(match.scheduled_at);$("fvVenue").value=match.venue||""}
@@ -599,6 +616,17 @@ function createNewModal(){
  $("fvNewForm").onsubmit=e=>{e.preventDefault();submitNew(false)};
  $("fvSchedule").onclick=()=>{if($("fvNewForm").reportValidity())submitNew(true)};
  return d;
+}
+function ruleKey(id){return "futbolito-competition-rules:"+hub().slug+":"+(id||"friendly")}
+function loadRules(){
+ const id=$("fvCompetition").value;
+ let saved={};try{saved=JSON.parse(localStorage.getItem(ruleKey(id))||"{}")}catch{}
+ const ui=window.FutbolitoUI?.prefs()||{},global=hub().prefs();
+ $("fvHalfMinutes").value=saved.halfMinutes||state.halfMinutes||25;
+ $("fvPrepYellow").value=(saved.yellowSeconds||ui.yellowSeconds||120)/60;
+ $("fvPrepPopup").checked=saved.showYellowPopup??global.showYellowPopup!==false;
+ $("fvPrepReset").checked=saved.resetFouls??global.resetFouls!==false;
+ $("fvRememberRules").checked=Boolean(saved.halfMinutes);
 }
 function showNewFields(){
  const selected=$("fvCompetition").value,custom=selected==="__new__";
@@ -615,15 +643,15 @@ async function newMatch(){
  newStatus("Cargando tus campeonatos y rivales…");
  try{
   ctx=storedContext();
-  await clubInfo();await queryAll();
-  const select=$("fvCompetition"),list=competitions.filter(c=>c.status!=="archived");select.replaceChildren(opt("","Amistoso"),...list.map(c=>opt(c.id,c.name)));
+  await clubInfo();await queryMatchOptions();
+  const select=$("fvCompetition"),list=squadCompetitions().filter(c=>c.status!=="archived");select.replaceChildren(opt("","Amistoso"),...list.map(c=>opt(c.id,c.name)));
   if(manager)select.append(opt("__new__","＋ Nuevo campeonato"));
-  select.value=list.some(c=>c.id===ctx.competitionId)?ctx.competitionId:"";
+  select.value=list.some(c=>c.id===ctx.competitionId)?ctx.competitionId:preferredCompetition(list);
   if(!manager){$("fvRival").placeholder="Selecciona un rival existente";}
   $("fvOpponentSuggestions").replaceChildren(...opponents.map(o=>opt(o.name,o.name)));
   $("fvRound").value="";$("fvRival").value="";$("fvDate").value="";$("fvVenue").value="";
   $("fvCompetitionName").value="";$("fvHalfMinutes").value=Number(state.halfMinutes)||25;
-  $("fvPrepMode").value=window.FutbolitoUI?.mode()||"dt";showNewFields();
+  $("fvPrepMode").value=window.FutbolitoUI?.mode()||"dt";showNewFields();loadRules();
   window.FutbolitoUI?.updateRole(manager);
   newStatus(manager?"Escribe libremente el nombre de un rival nuevo.":"Puedes preparar encuentros ya registrados y amistosos con rivales existentes.");
   $("fvNewSubmit").disabled=false;$("fvSchedule").disabled=false;
@@ -667,11 +695,14 @@ async function submitNew(scheduleOnly){
   $("halfMinutes").value=String(Math.max(1,Math.min(90,Number($("fvHalfMinutes").value)||25)));
   $("awayName").value=opponent.name;
   ctx={competitionId:comp?.id||null,fixtureId:fixture?.id||null,round:comp?round:"",opponentId:opponent.id,competitionName:comp?.name||"Amistoso",scheduledAt:fixture?.scheduled_at||($("fvDate").value?new Date($("fvDate").value).toISOString():null),venue:fixture?.venue||$("fvVenue").value.trim()};
-  keepContext();state.matchContext={...ctx};state.matchPrepared=true;state.localMatchId=crypto.randomUUID();state.yellowSeconds=window.FutbolitoUI?.prefs().yellowSeconds||120;
+  keepContext();state.matchContext={...ctx};state.matchPrepared=true;state.localMatchId=crypto.randomUUID();const rules={halfMinutes:Number($("halfMinutes").value),yellowSeconds:Math.round(Number($("fvPrepYellow").value)*60),showYellowPopup:$("fvPrepPopup").checked,resetFouls:$("fvPrepReset").checked};
+  state.yellowSeconds=rules.yellowSeconds;hub().setRules?.(rules);
+  if($("fvRememberRules").checked)localStorage.setItem(ruleKey(comp?.id),JSON.stringify(rules));
   if(fixture?.scheduled_at)state.matchContext.scheduledAt=fixture.scheduled_at;
   save();window.FutbolitoUI?.selectMode($("fvPrepMode").value);newModal.close();window.FutbolitoUI?.prepared();render();
  }catch(e){newStatus(e.message||"No se pudo guardar el partido.",true)}
  finally{newBusy=false;$("fvNewSubmit").disabled=false;$("fvSchedule").disabled=false}
 }
-window.FutbolitoTorneos={mount,archive,newMatch,async checkRole(){await clubInfo();window.FutbolitoUI?.updateRole(manager)}};
+window.addEventListener("futbolito:squad-changed",()=>{if(club)updateUpcoming()});
+window.FutbolitoTorneos={mount,archive,newMatch,async checkRole(){await clubInfo();window.FutbolitoUI?.updateRole(manager);await queryMatchOptions()}};
 })();

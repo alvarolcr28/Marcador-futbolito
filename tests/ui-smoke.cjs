@@ -44,6 +44,8 @@ export function createClient(){return {
  try{
  await p.goto(testUrl+'?previo=1');await p.waitForFunction(()=>window.FutbolitoTorneos&&document.documentElement.classList.contains('futbolito-unlocked'));
  await p.locator('#fvDashboard').waitFor({state:'visible'});
+ await p.waitForFunction(()=>window.FutbolitoCambiarPlantel);
+ await p.selectOption('#fvSquad','Mala Clase TC');
  await p.screenshot({path:'/tmp/fv-dashboard.png'});
  await p.locator('#fvPrepare').click();await p.locator('#fvNewSubmit').waitFor({state:'visible'});
  await p.waitForFunction(()=>!document.querySelector('#fvNewSubmit').disabled);

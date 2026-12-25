@@ -30,6 +30,7 @@
  style.textContent=".mvp-editor{width:min(650px,calc(100vw - 20px))}.mvp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}.mvp-fields .fhub-field{min-width:0}.mvp-editor canvas{display:block;width:min(100%,390px);height:auto;margin:15px auto;border:1px solid #77849d;border-radius:9px;background:#131a2a;box-shadow:0 16px 28px #0008}.mvp-editor select,.mvp-editor input{font-size:15px}@media(max-width:500px){.mvp-fields{grid-template-columns:1fr}}";
  document.head.append(style);
  const cv=$("mvpPreview"),ctx=cv.getContext("2d");
+ const photoEditor=window.FutbolitoFoto?.(dialog.querySelector(".mvp-fields"),cv,draw);
  let image=null,objectUrl=null,roster=[],selected=null;
  const clean=x=>String(x??"").trim();
  const norm=x=>clean(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/\s+/g," ");
@@ -64,6 +65,7 @@
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
  }
  function drawPhoto(x,y,w,h){
+  if(photoEditor)return photoEditor.paint(ctx,image,{x,y,w,h});
   if(!image||!image.naturalWidth)return false;
   const sc=Math.max(w/image.naturalWidth,h/image.naturalHeight),iw=image.naturalWidth*sc,ih=image.naturalHeight*sc;
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
@@ -134,7 +136,7 @@
    :"No hay estadísticas individuales registradas para este jugador; no se muestran ceros ni valores inventados.";
  }
  function open(){
-  if($("fHubSocial")?.open)$("fHubSocial").close();else if(share.open)share.close();image=null;$("mvpPhoto").value="";roster=players();
+  if($("fHubSocial")?.open)$("fHubSocial").close();else if(share.open)share.close();image=null;$("mvpPhoto").value="";roster=players();photoEditor?.reset();
   $("mvpPlayer").replaceChildren();
   if(roster.length)roster.forEach((p,i)=>$("mvpPlayer").add(new Option(p.label,String(i))));
   else $("mvpPlayer").add(new Option("Sin jugadores registrados",""));
