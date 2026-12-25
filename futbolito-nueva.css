@@ -97,3 +97,27 @@ body.fv-pre .fhub-dialog .squad-switch-caption{color:#e9d8f8!important}
 .fv-dialog button:disabled{opacity:.45;cursor:not-allowed}
 .fv-dialog input:focus-visible,.fv-dialog select:focus-visible,.fv-playoff-shortcut:focus-visible{outline:2px solid #d4a7ff;outline-offset:2px}
 .fv-dialog .fv-check{display:flex;align-items:center;gap:9px;font-weight:700;margin:6px 0 10px}.fv-dialog .fv-check input{width:20px;min-height:20px;accent-color:#70258c}
+
+/* Compartir en vivo: una sola acción, hoja minimizable y enlace compacto. */
+body.fv-pre .fv-live-row,body.fv-pre .fv-live-sheet{display:none!important}
+.fv-live-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 9px;color:#f6f0ff;font:13px system-ui;z-index:5}
+.fv-live-network{font-size:12px;font-weight:800;color:#8fe9b1;white-space:nowrap}.fv-live-network:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#37da72;margin-right:6px}.fv-live-network.offline{color:#ffc1a3}.fv-live-network.offline:before{background:#ff9467}
+.fv-live-anchor{position:relative}.fv-live-share{display:flex;align-items:center;gap:7px;justify-content:center;border:1.5px solid #c485ff;background:#3c2151;color:#f8efff;border-radius:12px;min-height:42px;font:850 13px system-ui;padding:8px 11px;cursor:pointer}
+.fv-live-share[data-state="busy"],.fv-live-share[data-state="reconnect"]{color:#ffe499;background:#483617;border-color:#ddb343}.fv-live-share[data-state="ready"]{background:#153b27;color:#a9ffc1;border-color:#48d780}.fv-live-share[data-state="finished"]{background:#423519;color:#ffdc92;border-color:#b79656}.fv-live-share[data-state="error"]{border-color:#ee8a9d;color:#ffbecb}
+.fv-live-pop,.fv-live-sheet{color-scheme:dark;color:#faf4ff;background:#241c30;border:1px solid #79618e;border-radius:17px;padding:14px;box-shadow:0 14px 34px #0009;font:14px system-ui}
+.fv-live-pop{position:absolute;right:0;top:calc(100% + 8px);width:min(275px,calc(100vw - 38px));z-index:70}
+.fv-live-pop[hidden],.fv-live-sheet[hidden],.fv-live-sheet [hidden]{display:none!important}
+.fv-live-pop-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.fv-live-pop-head h2{margin:0;font-size:20px}.fv-live-pop-head strong{font-size:17px}
+.fv-live-close{width:34px;height:34px;border:0;border-radius:9px;background:#3b2d4c;color:#f8efff;font-size:22px;cursor:pointer}
+.fv-live-pop p{margin:4px 0 8px;overflow-wrap:anywhere}.fv-live-expiry{color:#c8b9d4;font-size:11px}
+.fv-live-pop>button,.fv-live-secondary,.fv-live-primary{display:block;width:100%;margin:7px 0 0;border-radius:10px;min-height:44px;padding:8px 11px;font:800 13px system-ui;color:#f8efff;background:#392d47;border:1px solid #65536f;text-align:left;cursor:pointer}
+.fv-live-primary{background:linear-gradient(135deg,#a528eb,#7116c6);border-color:#b76fff;text-align:center;font-size:15px}.fv-live-secondary{text-align:center}
+.fv-live-sheet{position:fixed;z-index:200;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));max-height:75dvh;overflow:auto}
+.fv-live-progress-title{font-size:17px;font-weight:850;color:#e4c8ff;margin:13px 0}.fv-live-steps{list-style:none;padding:0;margin:4px 0 16px;counter-reset:liveStep;display:grid;gap:8px}
+.fv-live-steps li{display:flex;align-items:center;gap:10px;counter-increment:liveStep;color:#bcb0c8;font-weight:700;min-height:32px}.fv-live-steps li:before{content:counter(liveStep);display:grid;place-items:center;min-width:28px;height:28px;border:1px solid #78698d;border-radius:50%}
+.fv-live-steps li[data-step="active"]{color:white}.fv-live-steps li[data-step="active"]:before{background:#a124e7;color:white;border-color:#c382ff}.fv-live-steps li[data-step="done"]{color:#9ae8bb}.fv-live-steps li[data-step="done"]:before{content:"✓";background:#214d35;border-color:#5fbd8c}
+#fvLiveError{color:#ffb7c6;font-size:13px;line-height:1.5}#fvLiveCopyStatus,#fvLiveQrStatus{color:#b5e9c8;font-size:12px}
+#liveMatchIndicator{display:none!important}#fvLegacyConnect{max-width:75px;font:750 10px system-ui!important}
+.fv-live-duration{display:grid;grid-template-columns:44px 1fr 44px;gap:8px}.fv-live-duration input{text-align:center}
+.fv-time-notice{background:#5f4719;color:#ffe59a;border-radius:9px;padding:6px;font-weight:800;text-align:center;font-size:12px}
+.fhub-tabs button{min-width:0!important;flex:1 1 0!important;padding:9px 3px!important;font-size:11px!important}

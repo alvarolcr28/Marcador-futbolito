@@ -4,16 +4,17 @@ import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57
 const db=createClient("https://cpqvrmorbwrrorrsobgj.supabase.co","sb_publishable_KDivcfl1sf6CumXuMhi77w_k-01gmD4",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const slug=document.documentElement.dataset.club||"mala-clase";
 let clubId=null,liveId=null,activeSince=0,checking=false,sending=false,started=false;
-let seen=new Set(),pending=[],lastServerCheck=0,consecutiveErrors=0,lastSynced=0;
+let seen=new Set(),pending=[],lastServerCheck=0,consecutiveErrors=0,lastSynced=0,revision=0,lastError="";
 const bindingKey="futbolito-live-binding:"+slug;
 const matchKey=()=>JSON.stringify([state.homeTeam,state.awayName,state.matchContext?.fixtureId||null,state.localMatchId||null]);
 function loadBinding(){try{return JSON.parse(localStorage.getItem(bindingKey)||"null")}catch{return null}}
 function bound(){const b=loadBinding();return liveId&&b?.id===liveId&&b?.match===matchKey()}
-function bindLive(){
- if(!liveId||!matchReady()||state.period===3||state.awayName==="Rival")return false;
+function bindLive(allowFinished=false){
+ if(!liveId||!matchReady()||(!allowFinished&&state.period===3)||state.awayName==="Rival")return false;
  state.localMatchId??=crypto.randomUUID();save();
  localStorage.setItem(bindingKey,JSON.stringify({id:liveId,match:matchKey()}));
- seen=new Set();pending=[];lastSynced=0;
+ try{seen=new Set(JSON.parse(localStorage.getItem("fv-live-events:"+liveId)||"[]"))}catch{seen=new Set()}
+ pending=[];lastSynced=0;lastError="";
  indicator.textContent="◌ Conectando…";return true;
 }
 
@@ -31,9 +32,27 @@ indicator.style.cssText="font:850 11px system-ui;border:1px solid #3d9d7e;backgr
 indicator.textContent="◌ Sincronizando";
 head?.append(indicator);
 indicator.setAttribute("role","status");
-const connect=document.createElement("button");connect.type="button";connect.className="iconbtn";connect.hidden=true;connect.textContent="Conectar vivo";head?.append(connect);
+const connect=document.createElement("button");connect.id="fvLegacyConnect";connect.type="button";connect.className="iconbtn";connect.hidden=true;connect.textContent="Conectar vivo";head?.append(connect);
 connect.onclick=()=>{if(!confirm("¿Vincular el enlace activo de este club a "+teamName()+" vs "+state.awayName+"? Comprueba que este dispositivo es el único que está llevando el marcador."))return;if(bindLive()){connect.hidden=true;transmit()}else alert("Prepara el partido con un rival antes de conectar.")};
-window.addEventListener("futbolito:live-published",e=>{if(e.detail?.id){liveId=e.detail.id;if(bindLive())transmit();else detect()}});
+window.addEventListener("futbolito:live-published",e=>{if(e.detail?.id)startLive(e.detail.id).catch(()=>detect())});
+window.addEventListener("futbolito:live-revoked",e=>{if(e.detail?.id===liveId){revision++;liveId=null;pending=[];indicator.hidden=true;connect.hidden=true;localStorage.removeItem(bindingKey)}});
+function notifySync(id,status,error=""){
+ window.dispatchEvent(new CustomEvent("futbolito:live-sync",{detail:{id,status,error,match:matchKey()}}));
+}
+async function startLive(id,expectedMatch=null){
+ if(!id||!matchReady()||(expectedMatch&&matchKey()!==expectedMatch))throw Error("El partido cambió; revisa el enlace antes de transmitir.");
+ revision++;
+ if(id!==liveId||!bound()){
+  liveId=id;
+  if(!bindLive(Boolean(expectedMatch)))throw Error("Prepara el partido y registra el rival antes de transmitir.");
+ }
+ // Wait for an older request instead of dropping the first snapshot.
+ for(let i=0;sending&&i<50;i++)await new Promise(r=>setTimeout(r,100));
+ if(liveId!==id||!bound())throw Error("El enlace o el partido cambió mientras se conectaba.");
+ if(!await transmit())throw Error(lastError||"No se pudo sincronizar el marcador. Vuelve a intentar.");
+ return true;
+}
+window.FutbolitoLiveTransport={start:startLive,matchKey,info:()=>({id:liveId,bound:Boolean(bound()),lastSynced,error:lastError})};
 window.addEventListener("futbolito:squad-changed",()=>{lastSynced=0;detect()});
 function unlocked(){return document.documentElement.classList.contains("futbolito-unlocked");}
 function matchReady(){return unlocked()&&typeof state!=="undefined"&&typeof teamName==="function"&&
@@ -80,7 +99,7 @@ function snapshot(){
  };
 }
 async function detect(){
- if(checking||!unlocked())return;checking=true;
+ if(checking||!unlocked())return;checking=true;const version=revision;
  try{
   const {data:{user}}=await db.auth.getUser();
   if(!user)return;
@@ -96,6 +115,7 @@ async function detect(){
   }
   const {data,error}=await db.rpc("get_active_match_for_operator",{p_club_id:clubId});
   if(error)throw error;
+  if(version!==revision)return;
   const newid=data?.id||null;
   if(newid!==liveId){
     liveId=newid;activeSince=Date.now();
@@ -111,7 +131,7 @@ async function detect(){
  }finally{checking=false;lastServerCheck=Date.now();}
 }
 async function transmit(){
- if(sending||!liveId||!matchReady()||!bound())return;
+ if(sending||!liveId||!matchReady()||!bound())return false;
  const sendingId=liveId;
  sending=true;
  try{
@@ -133,15 +153,24 @@ async function transmit(){
    p_event:safeEvent,p_event_key:candidate?.key||null
   });
   if(error)throw error;
-  if(sendingId!==liveId)return;
+  if(sendingId!==liveId)return false;
   if(candidate){pending.shift();seen.add(candidate.key);try{localStorage.setItem("fv-live-events:"+sendingId,JSON.stringify([...seen]))}catch{}}
   lastSynced=Date.now();connect.hidden=true;
   indicator.hidden=false;indicator.textContent="● En vivo";
-  consecutiveErrors=0;
+  consecutiveErrors=0;lastError="";
+  notifySync(sendingId,data?.status||"live");
   if(data?.status==="finished"){
+   if(window.FutbolitoLiveShare?.prefs().keepFinal===false){
+    const closed=await db.rpc("revoke_match_broadcast",{p_id:sendingId});
+    if(closed.error)notifySync(sendingId,"finished","Resultado final disponible: no se pudo cerrar el enlace automáticamente.");
+    else notifySync(sendingId,"revoked");
+   }
    liveId=null;indicator.hidden=true;connect.hidden=true;pending=[];localStorage.removeItem(bindingKey);
   }
+  return true;
  }catch(e){
+  lastError=e.message||"Sin conexión con el marcador en vivo";
+  notifySync(sendingId,"error",lastError);
   consecutiveErrors++;
   if(consecutiveErrors>=3){
    indicator.hidden=false;indicator.textContent="⚠ Transmisión";
@@ -149,6 +178,7 @@ async function transmit(){
   if(/vence|vencido|no está publicado|permisos/i.test(e.message||"")){
    liveId=null;pending=[];indicator.hidden=true;
   }
+  return false;
  }finally{sending=false;}
 }
 setInterval(()=>{if(unlocked()&&Date.now()-lastServerCheck>11500)detect()},4000);

@@ -28,6 +28,7 @@ const side=(key,team)=>'<div class="fv-side '+team+'"><button type="button" clas
 board.innerHTML=`
 <div class="fv-context" id="fvContext"></div>
 <div class="fv-clock-panel"><div class="fv-clock-main"><span class="fv-period" id="fvPeriod">1.er tiempo</span><div id="fvClock" class="fv-clock">00:00</div></div><div class="fv-additional" id="fvAdditional" hidden><strong id="fvAdditionalTime">+00:00</strong><small>Adicional</small></div></div>
+<div id="fvTimeNotice" class="fv-time-notice" role="status" hidden>Tiempo reglamentario cumplido</div>
 <div class="fv-aux" id="fvAux" hidden><span>Cronómetro</span><strong id="fvAuxTime">00:00</strong><button type="button" id="fvAuxToggle" aria-label="Pausar cronómetro auxiliar">Ⅱ</button><button type="button" id="fvAuxReset" aria-label="Reiniciar cronómetro auxiliar">↻</button><button type="button" id="fvAuxClose" aria-label="Cerrar cronómetro auxiliar">×</button></div>
 <div class="fv-scoreline"><div><div class="fv-crest" id="fvHomeCrest">MC</div><strong id="fvHomeName">Local</strong></div><div id="fvScore" class="fv-score">0 – 0</div><div><div class="fv-crest fv-away-crest" id="fvAwayCrest">R</div><strong id="fvAwayName">Rival</strong></div></div>
 <div class="fv-time-actions"><button type="button" class="fv-play" id="fvPlay" aria-label="Iniciar o pausar">▶</button><button type="button" class="fv-period-btn" id="fvNext">Pasar al 2.º tiempo</button><button type="button" class="fv-aux-btn" id="fvAuxOpen" aria-label="Abrir cronómetro auxiliar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 6V2M9 2h6M12 14l3-3M19 5l2 2"/></svg></button></div>
@@ -143,8 +144,8 @@ el('fvSquad').onchange=()=>{const next=el('fvSquad').value;if(window.FutbolitoCa
 function renderBoard(){
  const home=teamName(),away=el('awayName').value.trim()||'Rival';
  text('fvContext',state.matchContext?.round||'');show('fvContext',Boolean(state.matchContext?.round));
- text('fvClock',fmt(state.elapsed));text('fvPeriod',state.period===1?'1.er tiempo':state.period===2?'2.º tiempo':'Finalizado');
- show('fvAdditional',Boolean(state.additionalAt&&state.period<=2));text('fvAdditionalTime','+'+fmt(additionalSeconds()));
+ text('fvClock',fmt(state.elapsed));text('fvPeriod',(state.period===1?'1.er tiempo':state.period===2?'2.º tiempo':'Finalizado')+(state.additionalAt&&state.period<=2&&window.FutbolitoHub?.prefs().timeAlert!==false?' · cumplido':''));
+ show('fvAdditional',Boolean(state.additionalAt&&state.period<=2&&window.FutbolitoHub?.prefs().showAdditional!==false));show('fvTimeNotice',Boolean(state.additionalAt&&state.period<=2&&window.FutbolitoHub?.prefs().timeAlert!==false&&window.FutbolitoHub?.prefs().showAdditional===false));text('fvAdditionalTime','+'+fmt(additionalSeconds()));
  show('fvAux',Boolean(state.auxClock));text('fvAuxTime',fmt(auxElapsed()));text('fvAuxToggle',state.auxClock?.startedAt?'Ⅱ':'▶');
  text('fvHomeName',home);text('fvAwayName',away);text('fvLocalCol',home);text('fvAwayCol',away);
  const logo=localStorage.getItem('futbolito-default-home-logo:'+slug);const crest=el('fvHomeCrest');

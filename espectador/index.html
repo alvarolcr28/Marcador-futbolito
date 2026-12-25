@@ -36,6 +36,21 @@ footer{text-align:center;color:#b7c2d7;margin-top:25px;font-size:13px;line-heigh
 @keyframes pop{0%{transform:scale(.45) rotate(-5deg);opacity:0}75%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}@keyframes appear{from{opacity:0}to{opacity:1}}
 @media(max-width:480px){.wrap{padding:15px 10px 32px}header{margin-bottom:24px}.brand{font-size:19px}.spectator{font-size:11px;padding:7px}.title{letter-spacing:2px}.team-name{padding:8px 2px}.scoreboard{gap:4px}.panel{padding:13px 10px}.event{gap:8px;padding:10px 7px}.status-box{margin:15px auto 19px}.stat .label{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Vista pública compacta, únicamente de lectura. */
+body{background:#0d1428}body:before{display:none}
+.wrap{max-width:570px;padding:17px 14px 32px}
+header{margin-bottom:20px}.title{letter-spacing:0;font-size:17px;margin-bottom:10px}
+.status-line{color:#9debbb;font-weight:800}.status-box{background:transparent;border:0;box-shadow:none;margin:12px auto 6px;padding:6px;width:100%}
+.status-box .period{display:inline-block;padding:3px 13px;border:1.5px solid #ae5af0;border-radius:99px;color:#f2e1ff;font-weight:850}.status-box .clock{margin:4px 0}
+.scoreboard{margin:10px 0 17px;grid-template-columns:minmax(0,1fr) minmax(80px,.95fr) minmax(0,1fr)}
+.badge{width:clamp(66px,19vw,112px);height:clamp(66px,19vw,112px);margin-bottom:7px}
+.away .badge{border-color:#9b83c5;background:#332450;box-shadow:none}.team-name,.away .team-name{border:0;background:transparent;padding:5px 1px;min-height:0}
+.score .left,.score .right{color:#fff}.score{font-size:clamp(40px,13vw,73px);text-shadow:none}
+.stats{display:grid;gap:0;border:1px solid #44465e;border-radius:13px;overflow:hidden;background:#1b2135}
+.stat.value{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;min-height:41px;padding:5px 7px;border:0;border-bottom:1px solid #3a4055;background:transparent;border-radius:0;font-size:20px;color:#fff;font-variant-numeric:tabular-nums;font-weight:850}
+.stat.value:last-child{border-bottom:0}.stat.value b{font-size:13px;font-weight:750;border-inline:1px solid #3a4055;padding:4px 0}
+#yellows b{color:#ffda52}#reds b{color:#ffaab2}.panel{background:#1b2135;border-color:#44465e}
+.spectator-share{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#a32be9,#7417c7);color:white;font:850 16px system-ui;cursor:pointer}
 </style>
 </head>
 <body>
@@ -45,26 +60,28 @@ footer{text-align:center;color:#b7c2d7;margin-top:25px;font-size:13px;line-heigh
 <main id="content" hidden aria-label="Marcador público de solo lectura">
  <div id="tournamentTitle" class="title">PARTIDO DE FUTBOLITO</div>
  <div class="status-line" id="availability">Esperando actualizaciones…</div>
- <section class="scoreboard" aria-label="Resultado del encuentro">
-  <div class="team home"><div class="badge" id="homeBadge"><span class="letters">⚽</span></div><div class="team-name" id="homeTeam">Local</div></div>
-  <div class="score"><span class="left" id="scoreHome">0</span><span class="dash">-</span><span class="right" id="scoreAway">0</span></div>
-  <div class="team away"><div class="badge" id="awayBadge"><span class="letters">⚽</span></div><div class="team-name" id="awayTeam">Visitante</div></div>
- </section>
  <div id="statusBox" class="status-box">
   <div class="period" id="period">Primer tiempo</div>
   <div class="clock" id="clock">00:00</div>
   <small id="clockState">Marcador en vivo</small>
  </div>
- <div class="stats">
-  <div class="stat"><div class="emoji">📣</div><div class="label">Faltas (tiempo)</div><div class="value" id="fouls"><span>0</span> - <span>0</span></div></div>
-  <div class="stat"><div class="emoji">🟨</div><div class="label">Amarillas</div><div class="value" id="yellows"><span>0</span> - <span>0</span></div></div>
-  <div class="stat"><div class="emoji">🟥</div><div class="label">Rojas</div><div class="value" id="reds"><span>0</span> - <span>0</span></div></div>
+ <section class="scoreboard" aria-label="Resultado del encuentro">
+  <div class="team home"><div class="badge" id="homeBadge"><span class="letters">⚽</span></div><div class="team-name" id="homeTeam">Local</div></div>
+  <div class="score"><span class="left" id="scoreHome">0</span><span class="dash">-</span><span class="right" id="scoreAway">0</span></div>
+  <div class="team away"><div class="badge" id="awayBadge"><span class="letters">⚽</span></div><div class="team-name" id="awayTeam">Visitante</div></div>
+ </section>
+ <div class="stats" aria-label="Estadísticas del encuentro">
+  <div class="stat value" id="goals"><span>0</span><b>Goles</b><span>0</span></div>
+  <div class="stat value" id="fouls"><span>0</span><b>Faltas</b><span>0</span></div>
+  <div class="stat value" id="yellows"><span>0</span><b>Amarillas</b><span>0</span></div>
+  <div class="stat value" id="reds"><span>0</span><b>Rojas</b><span>0</span></div>
  </div>
  <section class="panel"><h2>◷ Eventos del partido</h2><div id="events" aria-live="off"><div class="no-events">Todavía no hay eventos registrados.</div></div></section>
+ <button type="button" id="spectatorShare" class="spectator-share">↗ Compartir partido</button><p id="spectatorShareStatus" role="status" class="note"></p>
  <footer id="footer">◉ Vista de solo lectura<br><span class="note">Aquí puedes seguir el marcador, pero no realizar cambios.</span></footer>
 </main>
 </div>
 <div id="notification" hidden role="status" aria-live="assertive"><div class="announce"><div id="announceIcon" class="announce-ico"></div><h1 id="announceTitle"></h1><p id="announcePlayer"></p></div></div>
-<script type="module" src="./visor.js?v=20261017-3"></script>
+<script type="module" src="./visor.js?v=20261225a"></script>
 </body>
 </html>

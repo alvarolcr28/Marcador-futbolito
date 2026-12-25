@@ -44,7 +44,7 @@
 <dialog id="fHubShare" class="fhub-dialog">
 <div class="fhub-head"><h2>Compartir partido</h2><button class="close" id="hubShareClose">✕</button></div>
 <button class="fhub-opt" id="hubSummary">📲 Compartir resumen detallado<small>El mensaje habitual de WhatsApp, con goles, faltas y tarjetas.</small></button>
-<button class="fhub-opt" id="hubQr">▦ Compartir marcador en vivo (QR)<small>Preparar el enlace, elegir de 3 a 24 horas y publicarlo sin salir.</small></button>
+<button class="fhub-opt" id="hubQr">↗ Compartir marcador en vivo<small>Crear, activar y verificar automáticamente. WhatsApp, enlace o QR.</small></button>
 <button class="fhub-opt" id="hubPhoto">📸 Foto para redes <span aria-hidden="true">›</span><small>Resultado, portada, goleadores, MVP o anuncio pre partido.</small></button>
 </dialog>
 <dialog id="fHubSocial" class="fhub-dialog">
@@ -71,6 +71,7 @@
 <button id="hubTabGame" aria-selected="true">⏱ Juego</button>
 <button id="hubTabLook" aria-selected="false">🎨 Personalizar</button>
 <button id="hubTabComp" aria-selected="false">🏆 Campeonato</button>
+<button id="hubTabLive" aria-selected="false">◉ En vivo</button>
 </div>
 <div id="hubGame" class="fhub-tab-panel fhub-layout">
  <div id="hubDuration"></div>
@@ -80,6 +81,8 @@
  <label class="fhub-field">Duración de la sanción amarilla (minutos)<input id="hubYellowMinutes" type="number" min="0.5" max="30" step="0.5" value="2"></label>
  <label class="fhub-field">Modo de control<select id="hubMode"><option value="dt">Modo DT</option><option value="quick">Control rápido</option><option value="teams">Dos equipos</option><option value="pitch">Modo cancha</option><option value="classic">Vista detallada</option></select></label>
  <label class="fhub-field">Apariencia<select id="hubAppearance"><option value="auto">Según el modo</option><option value="dark">Oscuro</option><option value="light">Claro</option><option value="contrast">Alto contraste</option></select></label>
+ <label class="fhub-switch"><input id="hubAdditional" type="checkbox" checked> Mostrar adicional automático</label>
+ <label class="fhub-switch"><input id="hubTimeAlert" type="checkbox" checked> Aviso visual de tiempo cumplido</label>
  <label class="fhub-switch"><input id="hubResetFouls" type="checkbox" checked> Reiniciar faltas al comenzar el segundo tiempo</label>
  <p class="fhub-small">Desactivado: el contador continúa sin reiniciarse. El acumulado del partido sigue registrado.</p>
  </div>
@@ -98,6 +101,16 @@
 </div>
 <div id="hubCompetition" class="fhub-tab-panel fhub-layout" hidden>
  <div id="hubCompetitionContents" class="fhub-layout"><p class="fhub-small">Cargando torneos, rivales e historial…</p></div>
+</div>
+<div id="hubLive" class="fhub-tab-panel fhub-layout" hidden>
+ <div class="fhub-line"><strong>Generación automática</strong><p class="fhub-small">✓ Al pulsar Compartir en vivo</p><strong>Título y escudos</strong><p class="fhub-small">✓ Datos del encuentro y escudo del club guardado. Puedes personalizar el del rival en Administrar enlaces.</p>
+ <label class="fhub-field">Vigencia del enlace (horas)<div class="fv-live-duration"><button class="btn" id="hubLiveLess" type="button" aria-label="Reducir horas">−</button><input id="hubLiveHours" type="number" min="3" max="24" step="1" value="6"><button class="btn" id="hubLiveMore" type="button" aria-label="Aumentar horas">+</button></div></label>
+ <label class="fhub-switch"><input id="hubLiveProgress" type="checkbox" checked> Mostrar progreso minimizable</label>
+ <label class="fhub-switch"><input id="hubLiveFinal" type="checkbox" checked> Mantener resultado final hasta el vencimiento</label>
+ </div>
+ <button class="fhub-opt" id="hubLiveManage" type="button">▦ Administrar enlaces <small>Escudos, duración, renovación y cierre.</small></button>
+ <button class="fhub-opt" id="hubLivePreview" type="button">◉ Probar vista espectador <small>Abre la transmisión activa o una demostración.</small></button>
+ <div class="fhub-actions"><button class="btn primary" id="hubSaveLive" type="button">Guardar ajustes</button></div>
 </div>
 </dialog>
 <dialog id="fHubQr" class="fhub-dialog">
