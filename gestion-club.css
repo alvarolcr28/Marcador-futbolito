@@ -1,12 +1,19 @@
-:root{color-scheme:light;--bg:#faf5ef;--panel:#fffdfa;--panel2:#f3e8f3;--border:#ded0e2;--text:#42204e;--muted:#755c7b;--purple:#70258c;--green:#20714c;--red:#9a294b;--gold:#9b600f}
-body{background:radial-gradient(ellipse at 40% -12%,#e9d9ee 0,#faf5ef 70%)!important;color:#42204e!important}
-.card{background:#fffdfa!important;border-color:#dfd1e1!important;box-shadow:0 6px 24px #61346b13!important;border-radius:20px!important}
-input,select,textarea{background:#fff!important;color:#42204e!important;border-color:#d8c5dd!important}
-button{background:#ece0f1!important;color:#4b285b!important;border-color:#dac5e1!important}
-button.primary,.primary{background:#70258c!important;color:#fff!important;border-color:#70258c!important}
-button.danger,.danger{background:#f8e0e7!important;color:#912543!important;border-color:#e1b3c2!important}
-a{color:#70258c!important}nav a{background:#eee3f1;border-color:#decce4!important}
-.entry,.stat,.status,.link-result{background:#f5eaf5!important;color:#42204e!important;border-color:#d9c7df!important}
-.status.error{background:#fbe5e9!important;color:#99334d!important}
-.role,.pill{background:#e6d5ed!important;color:#542563!important;border-color:#ccb4d5!important}
-.pill.ok{color:#1b7040!important}.pill.wait{color:#886216!important}.pill.off{color:#9a294b!important}
+/* Gestión de equipos, planteles, jugadores y permisos: morado oscuro. */
+:root{color-scheme:dark;--bg:#15111d;--panel:#251d30;--panel2:#30253d;--border:#51405f;--line:#51405f;--text:#f4edf9;--muted:#d0c1db;--purple:#c4a0ed;--accent:#c4a0ed;--green:#a4edc7;--red:#ffb1bf;--gold:#f4d28a}
+body{background:radial-gradient(ellipse at 40% -12%,#352340 0,#15111d 70%)!important;color:var(--text)!important}
+.card{background:#251d30!important;border-color:var(--border)!important;box-shadow:0 6px 24px #0003!important;border-radius:20px!important}
+input,select,textarea{background:#181220!important;color:var(--text)!important;border-color:#6a557c!important}
+button{background:#382a49!important;color:var(--text)!important;border-color:#705786!important}
+button.primary,.primary{background:#70258c!important;color:#fff!important;border-color:#b483d7!important}
+button.danger,.danger,.btn.warn{background:#462333!important;color:#ffc7d3!important;border-color:#a45c79!important}
+button.warn:not(.btn){background:#49391b!important;color:#ffe3a1!important;border-color:#a88c48!important}
+a{color:#d7b9fa!important}nav a{background:#382a49;border-color:#705786!important}
+.entry,.stat,.status,.link-result{background:#30253d!important;color:var(--text)!important;border-color:#5f4b70!important}
+.status.error,.notice.error{background:#442637!important;color:#ffc7d3!important;border-color:#ff9dad!important}
+.notice{background:#30253d;color:#f4edf9}
+.role,.pill{background:#493260!important;color:#ecd9ff!important;border-color:#745991!important}
+.pill.ok{color:#a8f2d0!important}.pill.wait{color:#ffe3a1!important}.pill.off{color:#ffb1bf!important}
+button.club{background:#2b2237!important;border-color:#51405f!important}
+button.club.active{background:#493260!important;border-color:#c4a0ed!important;box-shadow:inset 3px 0 #c4a0ed}
+.club small,.admin-note{color:var(--muted)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #d4a7ff;outline-offset:2px}
