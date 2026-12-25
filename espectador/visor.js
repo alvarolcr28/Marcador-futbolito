@@ -9,7 +9,8 @@ function numberPair(id,value){
  const root=$(id);root.replaceChildren();
  const h=document.createElement("span");h.textContent=String(Number(arr[0])||0);
  const a=document.createElement("span");a.textContent=String(Number(arr[1])||0);
- root.append(h,document.createTextNode(" - "),a);
+ const label=document.createElement("b");label.textContent={goals:"Goles",fouls:"Faltas",yellows:"Amarillas",reds:"Rojas"}[id]||"";
+ root.append(h,label,a);
 }
 function initials(name){
  const stop=new Set(["y","de","del","la","las","los","el","the","fc","f.c.","+30"]);
@@ -18,7 +19,9 @@ function initials(name){
  return (words.slice(0,2).map(x=>x[0]).join("")||"⚽").toUpperCase();
 }
 function updateBadge(id,url,name){
- const root=$(id);root.replaceChildren();
+ const root=$(id),sig=String(url||"")+"|"+String(name||"");
+ if(root.dataset.sig===sig)return;
+ root.dataset.sig=sig;root.replaceChildren();
  const fallback=()=>{
   root.replaceChildren();root.classList.add("fallback-badge");
   const label=document.createElement("span");label.className="letters";
@@ -102,6 +105,7 @@ function apply(data){
  $("awayTeam").textContent=s.away_name||"Rival";
  $("scoreHome").textContent=String(s.scores?.[0]??0);
  $("scoreAway").textContent=String(s.scores?.[1]??0);
+ numberPair("goals",s.scores);
  numberPair("fouls",s.period_fouls);
  numberPair("yellows",s.yellow_cards);
  numberPair("reds",s.red_cards);
@@ -146,6 +150,11 @@ async function fetchCurrent(){
   else $("availability").textContent="⚠️ Sin conexión · intentando recuperar la transmisión";
  }finally{fetchInProgress=false;}
 }
+$("spectatorShare").onclick=async()=>{
+ const url=location.href, title=$("tournamentTitle").textContent;
+ try{if(navigator.share)await navigator.share({title,url});else{await navigator.clipboard.writeText(url);$("spectatorShareStatus").textContent="✓ Enlace copiado";}}
+ catch(e){if(e.name!=="AbortError")$("spectatorShareStatus").textContent=url;}
+};
 setInterval(renderClock,450);
 if(new URLSearchParams(location.search).get("demo")==="1"){
  const fake={

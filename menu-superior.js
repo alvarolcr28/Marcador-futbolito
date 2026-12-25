@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const originalButton=$("shareBtn"),top=document.querySelector(".top-actions");
 if(!originalButton||!top)return;
 try{
- const res=await fetch("/Marcador-futbolito/menu-superior.html?v=20261224",{cache:"no-cache"});
+ const res=await fetch("/Marcador-futbolito/menu-superior.html?v=20261225a",{cache:"no-cache"});
  if(!res.ok)throw Error("No fue posible cargar los nuevos menús.");
  const tpl=document.createElement("template");tpl.innerHTML=await res.text();
  document.body.appendChild(tpl.content);
@@ -13,7 +13,7 @@ try{
  let dbPromise=null;
  const slug=document.documentElement.dataset.club||"mala-clase";
  const storageKey="futbolito-prefs-v2:"+slug;
- let prefs={showYellowPopup:true,resetFouls:true};
+ let prefs={showYellowPopup:true,resetFouls:true,showAdditional:true,timeAlert:true};
  try{Object.assign(prefs,JSON.parse(localStorage.getItem(storageKey)||"null")||{})}catch{}
  const persist=()=>localStorage.setItem(storageKey,JSON.stringify(prefs));
  const db=()=>dbPromise||(dbPromise=import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm").then(m=>m.createClient(
@@ -34,7 +34,7 @@ try{
  async function loadExtension(path){
   await new Promise((resolve,reject)=>{
    const script=document.createElement("script");
-   script.src="/Marcador-futbolito/"+path+"?v="+(path==="menu-torneos.js"?"20261224b":"20261224");
+   script.src="/Marcador-futbolito/"+path+"?v="+(["menu-qr.js","menu-live.js"].includes(path)?"20261225a":path==="menu-torneos.js"?"20261224b":"20261224");
    script.onload=resolve;
    script.onerror=()=>reject(Error("No se pudo cargar "+path));
    document.body.appendChild(script);
@@ -43,6 +43,7 @@ try{
  // Los controles del menú son dinámicos. Cargar sus módulos solo DESPUÉS
  // de insertar los diálogos; antes no existen los botones QR ni torneos.
  await loadExtension("menu-qr.js");
+ await loadExtension("menu-live.js");
  await loadExtension("menu-torneos.js");
  window.FutbolitoTorneos?.checkRole().catch(()=>{});
   await loadExtension("registro-jugadores.js");
@@ -116,9 +117,7 @@ try{
   else alert("No se cargó el generador de imagen para redes.");
  });
  $("hubQr").addEventListener("click",()=>{
-  share.close();qr.showModal();
-  if(window.FutbolitoQr?.mount)window.FutbolitoQr.mount();
-  else $("hubQrStatus").textContent="La configuración de QR todavía está cargando. Intenta de nuevo.";
+  share.close();window.FutbolitoLiveShare?.shareCurrent();
  });
  // El escudo corresponde al club, no al rival: TC y +30 comparten insignia.
  const defaultHomeLogoKey="futbolito-default-home-logo:"+slug;
@@ -158,6 +157,10 @@ try{
  function reflect(){
   $("hubYellowPopup").checked=prefs.showYellowPopup!==false;
   $("hubResetFouls").checked=prefs.resetFouls!==false;
+  $("hubAdditional").checked=prefs.showAdditional!==false;
+  $("hubTimeAlert").checked=prefs.timeAlert!==false;
+  const live=window.FutbolitoLiveShare?.prefs()||{hours:6,showProgress:true,keepFinal:true};
+  $("hubLiveHours").value=live.hours;$("hubLiveProgress").checked=live.showProgress!==false;$("hubLiveFinal").checked=live.keepFinal!==false;
   const ui=window.FutbolitoUI?.prefs();
   $("hubYellowMinutes").value=(ui?.yellowSeconds||120)/60;
   $("hubMode").value=ui?.mode||"dt";$("hubAppearance").value=ui?.appearance||"auto";
@@ -179,7 +182,7 @@ try{
   const old=document.querySelector("details.config-fold");
   if(old)old.hidden=true;
  }
- const tabs=[["hubTabGame","hubGame"],["hubTabLook","hubLook"],["hubTabComp","hubCompetition"]];
+ const tabs=[["hubTabGame","hubGame"],["hubTabLook","hubLook"],["hubTabComp","hubCompetition"],["hubTabLive","hubLive"]];
  for(const [button,panel] of tabs){
   $(button).addEventListener("click",()=>{
    tabs.forEach(([b,p])=>{$(b).setAttribute("aria-selected",String(b===button));$(p).hidden=p!==panel});
@@ -199,11 +202,21 @@ try{
   window.FutbolitoUI?.applySettings({yellowSeconds:Math.round(minutes*60),mode:$("hubMode").value,appearance:$("hubAppearance").value});
   prefs.showYellowPopup=$("hubYellowPopup").checked;
   prefs.resetFouls=$("hubResetFouls").checked;
+  prefs.showAdditional=$("hubAdditional").checked;prefs.timeAlert=$("hubTimeAlert").checked;
   persist();
   if(typeof renderSanctionBubbles==="function")renderSanctionBubbles();
   window.FutbolitoUI?.refresh();
   settings.close();
  });
+ $("hubLiveLess").onclick=()=>{$("hubLiveHours").value=Math.max(3,Number($("hubLiveHours").value||6)-1)};
+ $("hubLiveMore").onclick=()=>{$("hubLiveHours").value=Math.min(24,Number($("hubLiveHours").value||6)+1)};
+ $("hubSaveLive").onclick=()=>{
+  const hours=Number($("hubLiveHours").value);
+  if(!Number.isInteger(hours)||hours<3||hours>24){alert("La vigencia debe ser entre 3 y 24 horas.");return}
+  window.FutbolitoLiveShare?.savePrefs({hours,showProgress:$("hubLiveProgress").checked,keepFinal:$("hubLiveFinal").checked});settings.close();
+ };
+ $("hubLiveManage").onclick=()=>{settings.close();window.FutbolitoLiveShare?.openAdvanced()};
+ $("hubLivePreview").onclick=()=>window.FutbolitoLiveShare?.preview();
  if(typeof renderSanctionBubbles==="function"){
   const previousRender=renderSanctionBubbles;
   renderSanctionBubbles=function(...args){
