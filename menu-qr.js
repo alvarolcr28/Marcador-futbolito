@@ -157,6 +157,7 @@ $("hubPublishQr")?.addEventListener("click",()=>action("hubPublishQr",async clie
  const r=await client.rpc("publish_match_broadcast",{p_id:record.id,p_hours:n});
  if(r.error)throw r.error;
  Object.assign(record,r.data);record.access_hours=n;store();
+ window.dispatchEvent(new CustomEvent("futbolito:live-published",{detail:{id:record.id}}));
  status("Enlace publicado. Vence "+new Date(record.expires_at).toLocaleString("es-CL")+". Ya puedes compartirlo.");
 }));
 $("hubRenewQr")?.addEventListener("click",()=>action("hubRenewQr",async client=>{

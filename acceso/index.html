@@ -8,6 +8,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0c1020;--panel:#1a2034;--line:#394258;--text:#f5f5fb;--muted:#bac3d4;--accent:#b995f4;--accent2:#ed495c}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(circle at 80% -10%,#3b254b 0%,var(--bg) 50%);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.wrap{max-width:980px;margin:auto;padding:20px 14px 36px}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}.logo{font-size:20px;font-weight:900}.sub{color:var(--muted);font-size:12px}.card{background:#171d2ce9;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 14px 35px #0003}.login{max-width:480px;margin:8vh auto 0}.login h1{margin:0 0 6px;font-size:25px}.lead{color:var(--muted);margin:0 0 20px}.field{display:block;margin:11px 0;color:var(--muted);font-size:13px;font-weight:650}.field input,.field select,.field textarea,input,select{width:100%;min-height:45px;background:#0e1525;border:1px solid #4a5875;color:white;border-radius:10px;padding:10px 12px;margin-top:5px}.field input:focus,input:focus,select:focus{outline:2px solid #c5adf5}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.btn{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:#333e58;color:#fff;font-weight:800}.btn.primary{background:var(--accent);border-color:var(--accent);color:#1c0a31}.btn.warn{background:#4f242c;border-color:#b55c69}.btn.small{padding:7px 10px;min-height:36px;font-size:13px}.notice{margin-top:18px;border-left:3px solid var(--accent);padding:11px 12px;background:#252235;color:#e7dcee;border-radius:8px}.notice.error{border-left-color:#fa6674;background:#38212b;color:#ffe4e6}.note{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px}.side{display:grid;align-content:start;gap:8px}.club{width:100%;border:1px solid #44445a;border-radius:11px;padding:12px;background:#20253a;color:#eee;text-align:left;font-weight:850;min-height:51px}.club.active{border-color:var(--accent);background:#372747}.club small{display:block;color:#adb4c1;font-weight:550}.grid h2{margin:0 0 12px;font-size:20px}.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.row>*{min-width:0}.grow{flex:1}.player{display:grid;grid-template-columns:72px minmax(100px,1fr) 84px 75px;gap:7px;align-items:center;border-top:1px solid #ffffff1c;padding:8px 0}.player input{margin:0}.player button{padding:7px 5px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.admin-note{margin-bottom:10px;border:1px dashed #6d547d;border-radius:10px;padding:10px;color:#d5c7df;font-size:12px}.toolbar{margin-bottom:14px}.admin-controls{display:grid;gap:10px;margin-top:14px}.smallcap{font-size:12px;letter-spacing:.9px;font-weight:850;text-transform:uppercase;color:#c9b1e9;margin-bottom:7px}.mini-section{border-top:1px solid #3a4056;margin-top:19px;padding-top:12px}@media(max-width:670px){.grid{grid-template-columns:1fr}.wrap{padding:12px 9px 28px}.card{padding:15px}.login{margin-top:4vh}.player{grid-template-columns:52px minmax(0,1fr) 62px 63px;gap:4px}.player input{padding:7px 5px;min-height:44px}.player .btn{font-size:12px;padding:5px 3px}}
 </style>
+<link rel="stylesheet" href="../gestion-club.css?v=20261224">
 </head>
 <body>
 <div class="wrap">
@@ -37,7 +38,9 @@
      <div id="rosterSection" hidden>
       <div class="admin-note">Editor de plantillas oficiales. Los cambios se guardan en Supabase y se reflejan en los marcadores al iniciar sesión o volver a cargar. Cada dorsal es único dentro de su plantilla, pero puede repetirse en otras.</div>
       <label class="field">Plantilla<select id="squadSelect"></select></label>
-      <div id="players"></div>
+      <label>Buscar jugador<input id="rosterSearch" type="search" placeholder="Nombre o dorsal"></label>
+ <details style="margin:10px 0"><summary>Importar jugadores desde Excel (CSV)</summary><p class="note">Guarda la hoja como CSV con las columnas dorsal y nombre. No se reemplazan jugadores existentes.</p><input id="rosterCsv" type="file" accept=".csv,text/csv"><button class="btn primary" id="importRosterCsv" type="button">Importar nuevos jugadores</button></details>
+ <div id="players"></div>
       <div class="mini-section"><div class="smallcap">Añadir jugador</div>
        <div class="split"><label class="field">N.º camiseta<input id="newNumber" type="text" maxlength="6" placeholder="19"></label><label class="field">Nombre<input id="newName" type="text" maxlength="80" placeholder="Nombre"></label></div>
        <div class="actions"><button id="addPlayer" class="btn primary">+ Guardar jugador</button><button id="addSquad" class="btn">+ Nueva plantilla</button></div>
@@ -77,7 +80,7 @@ async function fetchClubs(){
  for(const club of clubs){const btn=document.createElement('button');btn.className='club'+(selectedClub?.id===club.id?' active':'');btn.textContent=club.name;
   const small=document.createElement('small');small.textContent=club.slug;btn.appendChild(small);btn.onclick=()=>selectClub(club.id);list.append(btn);}
  if(!clubs.length){const empty=document.createElement('p');empty.textContent='Aún no hay clubes disponibles.';list.append(empty);}
- if(!clubs.some(c=>c.id===selectedClub?.id))selectedClub=clubs[0]||null;
+ if(!clubs.some(c=>c.id===selectedClub?.id))selectedClub=clubs.find(c=>c.slug===new URLSearchParams(location.search).get('club'))||clubs[0]||null;
  if(selectedClub)await selectClub(selectedClub.id);
 }
 async function selectClub(id){
@@ -97,7 +100,7 @@ async function showPlayers(){
  if(error){status(error.message,true,'adminStatus');return;}
  playersInSquad=data||[];
  for(const player of playersInSquad){
-  const row=document.createElement('div');row.className='player';
+  const row=document.createElement('div');row.className='player';row.dataset.search=(player.shirt_number+' '+player.display_name).toLowerCase();
   const num=document.createElement('input');num.value=player.shirt_number;num.maxLength=6;num.setAttribute('aria-label','Número');
   const name=document.createElement('input');name.value=player.display_name;name.maxLength=80;name.setAttribute('aria-label','Nombre');
   const save=document.createElement('button');save.className='btn small primary';save.textContent='Guardar';
@@ -141,6 +144,25 @@ $('addSquad').onclick=async()=>{
  const name=prompt('Nombre de la plantilla (ejemplo: Mala Clase +30)');if(!name?.trim())return;
  const {error}=await db.from('squads').insert({club_id:selectedClub.id,name:name.trim()});
  status(error?error.message:'Plantilla creada.',!!error,'adminStatus');if(!error)await selectClub(selectedClub.id);
+};
+$('rosterSearch').oninput=()=>{
+ const q=$('rosterSearch').value.toLowerCase().trim();
+ $('players').querySelectorAll('.player').forEach(row=>row.hidden=!row.dataset.search.includes(q));
+};
+$('importRosterCsv').onclick=async()=>{
+ if(!activeSquad)return status('Selecciona un plantel.',true,'adminStatus');
+ const file=$('rosterCsv').files[0];if(!file||file.size>500000)return status('Selecciona un CSV de hasta 500 KB.',true,'adminStatus');
+ const raw=(await file.text()).replace(/^\uFEFF/,'');
+ const lines=raw.split(/\r?\n/).filter(l=>l.trim());
+ const first=lines[0]?.toLowerCase()||'';if(/dorsal|número|numero|camiseta/.test(first))lines.shift();
+ const delimiter=raw.includes(';')?';':',';
+ const occupied=new Set(playersInSquad.map(p=>String(Number(p.shirt_number))));
+ const rows=[];let invalid=0,skipped=0;
+ for(const line of lines){const cells=line.split(delimiter).map(c=>c.trim().replace(/^"|"$/g,'').replace(/""/g,'"'));const n=normalizeDorsal(cells[0]),name=cells.slice(1).join(delimiter).trim();if(n===null||!name||name.length>80){invalid++;continue}if(occupied.has(n)){skipped++;continue}occupied.add(n);rows.push({squad_id:activeSquad.id,shirt_number:n,display_name:name,sort_order:1000});}
+ if(!rows.length)return status('No hay jugadores nuevos válidos. Omitidos: '+(invalid+skipped),true,'adminStatus');
+ if(!confirm('¿Agregar '+rows.length+' jugadores a '+activeSquad.name+'? Se omiten '+skipped+' dorsales repetidos y '+invalid+' filas inválidas.'))return;
+ $('importRosterCsv').disabled=true;
+ try{const {error}=await db.from('players').insert(rows);if(error)throw error;status(rows.length+' jugadores agregados.',false,'adminStatus');await showPlayers()}catch(e){status(e.message,true,'adminStatus')}finally{$('importRosterCsv').disabled=false}
 };
 async function checkAccess(){
  if(busy)return;busy=true;

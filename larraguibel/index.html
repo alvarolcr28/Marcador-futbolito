@@ -269,6 +269,7 @@ body{background:radial-gradient(ellipse at top,#2a0f17 0%,#0b0a0c 62%)}
 .quick-foul-box.home{border-color:#c34355}
 .quick-foul-head strong{color:#ffcc76}
 </style>
+<link rel="stylesheet" href="../futbolito-nueva.css?v=20261224">
 </head>
 <body>
 <aside id="floatingTimer" class="float-timer" aria-label="Cronómetro flotante" aria-hidden="true">
@@ -443,8 +444,8 @@ let state = {
   scores:[0,0], periodFouls:[0,0], totalFouls:[0,0], cards:[], redCards:[], goals:[], awayName:"Rival", homeTeam:"Larraguibel", halfMinutes:25
 };
 let interval=null;
-function save(){try{state.homeTeam=$("homeTeam")?.value||state.homeTeam;state.halfMinutes=Number($("halfMinutes")?.value)||25;localStorage.setItem(APP_STORAGE_KEY,JSON.stringify({...state,running:false,startedAt:0}));}catch(e){}}
-function load(){try{const raw=localStorage.getItem(APP_STORAGE_KEY);if(raw){const s=JSON.parse(raw);state={...state,...s,running:false,startedAt:0,teams:s.teams||JSON.parse(JSON.stringify(DEFAULT_TEAMS)),goals:s.goals||[],redCards:s.redCards||[],homeTeam:s.homeTeam||"Larraguibel",halfMinutes:s.halfMinutes||25};}}catch(e){}}
+function save(){try{state.homeTeam=$("homeTeam")?.value||state.homeTeam;state.halfMinutes=Number($("halfMinutes")?.value)||25;localStorage.setItem(APP_STORAGE_KEY,JSON.stringify(state));}catch(e){}}
+function load(){try{const raw=localStorage.getItem(APP_STORAGE_KEY);if(raw){const s=JSON.parse(raw);state={...state,...s,running:Boolean(s.running&&s.startedAt>0&&s.period<=2),startedAt:Number(s.startedAt)||0,teams:s.teams||JSON.parse(JSON.stringify(DEFAULT_TEAMS)),goals:s.goals||[],redCards:s.redCards||[],homeTeam:s.homeTeam||"Larraguibel",halfMinutes:s.halfMinutes||25};}}catch(e){}}
 function halfSeconds(){return Math.max(1,Math.min(90,Number($("halfMinutes").value)||25))*60;}
 function teamName(){return $("homeTeam").value;}
 function fmt(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}
@@ -464,20 +465,27 @@ function renderGoals(){
    row.append(info,del);list.appendChild(row);
  });
 }
+function gameClockSeconds(){
+ return (state.period>1?(Number.isFinite(state.completedPlaySeconds)?state.completedPlaySeconds:halfSeconds()):0)+state.elapsed+additionalSeconds();
+}
 function sanctionSecondsElapsed(card){
+ if(Number.isFinite(card.gameClockAt))return Math.max(0,gameClockSeconds()-card.gameClockAt);
  // Cards already have period + matchElapsed. Keep historical data intact.
  const period=Number(card.period);
  const recorded=Number(card.matchElapsed);
  if((period===1||period===2) && Number.isFinite(recorded)){
   const activePeriod=Math.max(1,Math.min(3,state.period));
-  const nowSeconds=(activePeriod-1)*halfSeconds() + (activePeriod===3?0:state.elapsed);
+  const nowSeconds=(activePeriod-1)*halfSeconds() + (activePeriod===3?0:state.elapsed+additionalSeconds());
   const cardSeconds=(period-1)*halfSeconds() + recorded;
-  return Math.max(0,Math.floor(nowSeconds-cardSeconds));
+  return Math.max(0,Math.floor(nowSeconds-cardSeconds-(Number(card.extraAt)||0)));
  }
  // Compatibility with a legacy card lacking a stored game-clock timestamp.
  return Math.max(0,Math.floor((Date.now()-(Number(card.createdAt)||Date.now()))/1000));
 }
-function sanctionRemaining(card){return Math.max(0,120-sanctionSecondsElapsed(card));}
+function sanctionRemaining(card){
+ const duration=Number(card.sanctionSeconds)||Number(state.yellowSeconds)||120;
+ return Math.max(0,duration-sanctionSecondsElapsed(card));
+}
 function renderSanctionBubbles(){
  const root=$("yellowFloats"),home=$("yellowFloatHome"),away=$("yellowFloatAway");
  home.replaceChildren();away.replaceChildren();
@@ -557,11 +565,24 @@ function render(){
  $("homeTotalFouls").textContent=state.totalFouls[0];$("awayTotalFouls").textContent=state.totalFouls[1];
  renderGoals();renderCards();renderRedCards();save();
 }
-function stop(){if(state.running)state.elapsed=Math.min(halfSeconds(),Math.floor((Date.now()-state.startedAt)/1000));state.running=false;if(interval){clearInterval(interval);interval=null;}render();}
+function additionalSeconds(){
+ return state.period<=2&&state.additionalAt?Math.max(0,Math.floor((Date.now()-state.additionalAt)/1000)):0;
+}
+function stop(){
+ if(state.running)tick();
+ state.running=false;
+ if(interval){clearInterval(interval);interval=null;}
+ render();
+}
 function tick(){
  if(!state.running)return;
- state.elapsed=Math.min(halfSeconds(),Math.floor((Date.now()-state.startedAt)/1000));
- if(state.elapsed>=halfSeconds()){state.elapsed=halfSeconds();state.running=false;if(interval){clearInterval(interval);interval=null;}}
+ const limit=halfSeconds();
+ state.elapsed=Math.min(limit,Math.max(0,Math.floor((Date.now()-state.startedAt)/1000)));
+ if(state.elapsed>=limit){
+  state.additionalAt=state.startedAt+limit*1000;
+  state.running=false;
+  if(interval){clearInterval(interval);interval=null;}
+ }
  render();
 }
 $("toggleBtn").onclick=()=>{
@@ -571,18 +592,21 @@ $("toggleBtn").onclick=()=>{
 };
 $("periodBtn").onclick=()=>{
  stop();
+ if(state.period===1)state.completedPlaySeconds=state.elapsed+additionalSeconds();
+ state.additionalAt=0;
  if(state.period===1){state.period=2;state.elapsed=0;state.periodFouls=[0,0];}
  else if(state.period===2){state.period=3;state.elapsed=0;}
  render();
 };
 $("resetBtn").onclick=()=>{
+ if(state.archivePending){alert("El historial aún está pendiente de sincronización.");return;}
  if(!confirm("¿Reiniciar el partido completo? Se borrarán goles, faltas, tarjetas amarillas y rojas. Los equipos y jugadores se conservarán."))return;
- stop();state.period=1;state.elapsed=0;state.scores=[0,0];state.periodFouls=[0,0];state.totalFouls=[0,0];state.cards=[];state.redCards=[];state.goals=[];render();
+ stop();state.additionalAt=0;state.completedPlaySeconds=0;state.auxClock=null;state.penalties=null;state.matchPrepared=false;state.matchContext=null;state.localMatchId=null;state.period=1;state.elapsed=0;state.scores=[0,0];state.periodFouls=[0,0];state.totalFouls=[0,0];state.cards=[];state.redCards=[];state.goals=[];render();
 };
 let goalTarget=0;
 function addGoal(teamIndex,scorer="",ownGoal=false){
  state.scores[teamIndex]++;
- state.goals.push({team:teamIndex===0?"home":"away",teamIndex,scorer,ownGoal,period:state.period,elapsedAt:state.elapsed,createdAt:Date.now()});
+ state.goals.push({team:teamIndex===0?"home":"away",teamIndex,scorer,ownGoal,period:state.period,elapsedAt:state.elapsed,extraAt:additionalSeconds(),createdAt:Date.now()});
  render();
 }
 function openGoal(teamIndex){
@@ -638,8 +662,8 @@ let cardKind="yellow";
 function openYellow(team,kind="yellow"){
  cardKind=kind;
  $("cardDialogTitle").textContent=kind==="red"?"🟥 Registrar tarjeta roja":"🟨 Registrar tarjeta amarilla";
- $("cardDialogHint").textContent=kind==="red"?"Se guardará el jugador y el minuto de expulsión. Sin temporizador.":"Se guardará el minuto de la amarilla y su sanción de 2 minutos.";
- $("confirmYellow").textContent=kind==="red"?"🟥 Confirmar roja":"🟨 Confirmar amarilla · 2 min";
+ $("cardDialogHint").textContent=kind==="red"?"Se guardará el jugador y el minuto de expulsión. Sin temporizador.":"Se guardará el minuto de la amarilla y su sanción configurada.";
+ $("confirmYellow").textContent=kind==="red"?"🟥 Confirmar roja":"🟨 Confirmar amarilla";
  $("confirmYellow").classList.toggle("red-confirm",kind==="red");
  $("yellowTeam").value=team;
  $("manualPlayer").value="";
@@ -666,7 +690,7 @@ $("confirmYellow").onclick=()=>{
  else player=manual?(/^\d+$/.test(manual)?"Camiseta #"+manual:manual):"";
  if(!player){alert(team==="away"?"Ingresa el número o nombre del jugador visitante.":"Selecciona un jugador o ingresa su nombre/número.");return;}
  const matchElapsed=state.elapsed;
- const record={player,team,teamName:team==="home"?teamName():($("awayName").value.trim()||"Rival"),createdAt:Date.now(),period:state.period,matchElapsed,minute:eventMinute(matchElapsed)};
+ const record={player,team,teamName:team==="home"?teamName():($("awayName").value.trim()||"Rival"),createdAt:Date.now(),period:state.period,matchElapsed,extraAt:additionalSeconds(),sanctionSeconds:Number(state.yellowSeconds)||120,gameClockAt:gameClockSeconds(),minute:eventMinute(matchElapsed)};
  const isRed=cardKind==="red";
  const targetList=isRed?state.redCards:state.cards;
  targetList.push(record);
@@ -852,6 +876,7 @@ $("homeTeam").value=state.teams[state.homeTeam]?state.homeTeam:Object.keys(state
 $("awayName").value=state.awayName||"Rival";
 $("halfMinutes").value=state.halfMinutes||25;
 populatePlayerSelect();render();
+if(state.running){tick();if(state.running)interval=setInterval(tick,1000);}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.running)tick();});
 
 let actionUndo=null;
@@ -938,7 +963,8 @@ render();
 <script src="../mejoras-20261016.js" defer></script>
 <script src="../personalizacion-v7.js?v=20261017-twotouch1" defer></script>
 <script src="../acceso/control-acceso.js?v=direct-auth-20261017-v2" defer></script>
-<script src="../menu-superior.js?v=20261018-insignias-club-v5" defer></script>
-<script type="module" src="../directo/transmitir.js?v=20261017-v2"></script>
+<script src="../futbolito-nueva.js?v=20261224" defer></script>
+<script src="../menu-superior.js?v=20261224" defer></script>
+<script type="module" src="../directo/transmitir.js?v=20261224"></script>
 </body>
 </html>

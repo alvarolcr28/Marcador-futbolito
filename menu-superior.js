@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const originalButton=$("shareBtn"),top=document.querySelector(".top-actions");
 if(!originalButton||!top)return;
 try{
- const res=await fetch("/Marcador-futbolito/menu-superior.html?v=20261018-insignias-club-v5",{cache:"no-cache"});
+ const res=await fetch("/Marcador-futbolito/menu-superior.html?v=20261224",{cache:"no-cache"});
  if(!res.ok)throw Error("No fue posible cargar los nuevos menús.");
  const tpl=document.createElement("template");tpl.innerHTML=await res.text();
  document.body.appendChild(tpl.content);
@@ -34,7 +34,7 @@ try{
  async function loadExtension(path){
   await new Promise((resolve,reject)=>{
    const script=document.createElement("script");
-   script.src="/Marcador-futbolito/"+path+"?v=20261018-insignias-club-v5";
+   script.src="/Marcador-futbolito/"+path+"?v=20261224";
    script.onload=resolve;
    script.onerror=()=>reject(Error("No se pudo cargar "+path));
    document.body.appendChild(script);
@@ -44,6 +44,7 @@ try{
  // de insertar los diálogos; antes no existen los botones QR ni torneos.
  await loadExtension("menu-qr.js");
  await loadExtension("menu-torneos.js");
+ window.FutbolitoTorneos?.checkRole().catch(()=>{});
   await loadExtension("registro-jugadores.js");
  await loadExtension("publicacion-mvp.js");
   await loadExtension("publicacion-redes.js");
@@ -156,6 +157,11 @@ try{
  function reflect(){
   $("hubYellowPopup").checked=prefs.showYellowPopup!==false;
   $("hubResetFouls").checked=prefs.resetFouls!==false;
+  const ui=window.FutbolitoUI?.prefs();
+  $("hubYellowMinutes").value=(ui?.yellowSeconds||120)/60;
+  $("hubMode").value=ui?.mode||"dt";$("hubAppearance").value=ui?.appearance||"auto";
+  const active=window.FutbolitoUI?.hasActivity()&&state.period!==3;
+  $("hubYellowMinutes").disabled=Boolean(active);$("hubResetFouls").disabled=Boolean(active);$("halfMinutes").disabled=Boolean(active);
  }
  function moveOriginalSettings(){
   const duration=document.querySelector(".duration-setup");
@@ -184,11 +190,17 @@ try{
   });
  }
  reflect();moveOriginalSettings();
+ const checkAfterAuth=()=>{if(document.documentElement.classList.contains("futbolito-unlocked"))window.FutbolitoTorneos?.checkRole().catch(()=>{})};
+ new MutationObserver(checkAfterAuth).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});checkAfterAuth();
  $("hubSaveGame").addEventListener("click",()=>{
+  const minutes=Number($("hubYellowMinutes").value);
+  if(!Number.isFinite(minutes)||minutes<0.5||minutes>30){alert("Ingresa una duración entre 0,5 y 30 minutos.");return;}
+  window.FutbolitoUI?.applySettings({yellowSeconds:Math.round(minutes*60),mode:$("hubMode").value,appearance:$("hubAppearance").value});
   prefs.showYellowPopup=$("hubYellowPopup").checked;
   prefs.resetFouls=$("hubResetFouls").checked;
   persist();
   if(typeof renderSanctionBubbles==="function")renderSanctionBubbles();
+  window.FutbolitoUI?.refresh();
   settings.close();
  });
  if(typeof renderSanctionBubbles==="function"){

@@ -58,6 +58,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .push-panel #pushStatus{min-height:21px;font-size:12px;margin-top:9px;white-space:pre-line}
 .note{font-size:12px;color:var(--muted);line-height:1.6;margin:18px 0 0}
 [hidden]{display:none!important}
+/* Marfil y lavanda de la propuesta aprobada */
+:root{color-scheme:light;--bg:#faf5ef;--panel:#fffdfa;--line:#e2d5e4;--text:#42204e;--muted:#775d80;--accent:#70258c;--red:#a72a4d}
+body{background:radial-gradient(ellipse at 50% 0,#e8d8ed 0,#faf5ef 64%);color:var(--text)}
+.ball{background:#e6d5ed;border-color:#d7bce3;color:#70258c}.card{background:#fffdfa;border-color:#e3d6e5;box-shadow:0 14px 38px #4c205012}
+input,.searchwrap input{background:#fff;color:#42204e;border-color:#d4bfd9}.searchwrap:before{color:#70258c}
+.primary{background:#70258c;color:#fff;border-color:#70258c}.secondary,.show-more{background:#ede1f1;color:#542563;border-color:#d8c0e0}
+.role{color:#70258c;background:#eee1f1;padding:5px 10px;border-radius:99px}.results-meta{color:#775d80}
+.club-row{display:flex;align-items:center;gap:6px}.club{flex:1;display:flex;align-items:center;gap:12px;background:#fff;border-color:#e2d5e4;color:#42204e;box-shadow:0 4px 15px #6426770b}.club small{color:#775d80}
+.club-initials{display:grid;place-items:center;flex:0 0 47px;height:47px;border-radius:14px;background:#e6d5ed;color:#70258c;font-weight:900}
+.club-favorite{background:#f2e7f4;color:#70258c;border:1px solid #dfcce5;min-width:44px;font-size:23px}
+.push-panel{background:#f2e6f4;border-color:#d8c3de}.push-panel p{color:#73557c}.access-recovery{background:#fff7e8;border-color:#ba9274}.access-recovery>strong,.access-recovery>p{color:#6a482c}
 </style>
 </head>
 <body>
@@ -385,9 +396,10 @@ function matchRank(club,query){
 }
 function renderClubMatches(){
  const query=normalize($("clubSearch").value);
+ const favorite=localStorage.getItem("fv-favorite-club");
  const matches=visibleClubs.map(club=>({club,rank:matchRank(club,query)}))
   .filter(item=>!query||item.rank>=0)
-  .sort((a,b)=>a.rank-b.rank||a.club.name.localeCompare(b.club.name,"es"))
+  .sort((a,b)=>a.rank-b.rank||(!query?Number(b.club.slug===favorite)-Number(a.club.slug===favorite):0)||a.club.name.localeCompare(b.club.name,"es"))
   .map(item=>item.club);
  currentMatches=matches;
  const limit=expanded?matches.length:MAX_PREVIEW;
@@ -400,9 +412,12 @@ function renderClubMatches(){
   if(path)entry.href=path;
   const name=document.createElement("strong");name.textContent=club.name;
   const hint=document.createElement("small");
-  hint.textContent=path?"Abrir marcador →":"Club autorizado · aún no tiene marcador configurado";
-  entry.append(name,hint);
-  list.append(entry);
+  hint.textContent=path?"Planteles, partidos y gestión":"Club autorizado · aún no tiene marcador configurado";
+  const mark=document.createElement("span");mark.className="club-initials";mark.textContent=club.name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
+  const info=document.createElement("div");info.append(name,hint);entry.append(mark,info);
+  const row=document.createElement("div");row.className="club-row";row.append(entry);
+  if(path){const fav=document.createElement("button");fav.className="club-favorite";fav.type="button";fav.textContent=club.slug===favorite?"★":"☆";fav.setAttribute("aria-label",(club.slug===favorite?"Quitar favorito: ":"Marcar favorito: ")+club.name);fav.onclick=()=>{if(club.slug===favorite)localStorage.removeItem("fv-favorite-club");else localStorage.setItem("fv-favorite-club",club.slug);renderClubMatches()};row.append(fav);}
+  list.append(row);
  }
  $("noClubs").hidden=matches.length>0||visibleClubs.length===0;
  const more=$("moreClubs");
@@ -428,7 +443,7 @@ $("clubSearch").addEventListener("keydown",event=>{
  }
 });
 $("moreClubs").addEventListener("click",()=>{expanded=!expanded;renderClubMatches()});
-const supported={ "mala-clase":"../?acceso=directo2", "larraguibel":"../larraguibel/?acceso=directo2" };
+const supported={ "mala-clase":"../?acceso=directo2&previo=1", "larraguibel":"../larraguibel/?acceso=directo2&previo=1" };
 function safeRoute(slug){return Object.prototype.hasOwnProperty.call(supported,slug)?supported[slug]:null}
 function message(text,error=false){$("status").textContent=text;$("status").classList.toggle("error",error)}
 function showLogin(){
@@ -453,7 +468,7 @@ function showClubs(clubs,isGeneral,roles){
  expanded=false;
  $("clubSearch").value="";
  renderClubMatches();
- message(clubs.length?"Selecciona tu equipo.":"No tienes equipos asignados. Solicita acceso al administrador.",!clubs.length);
+ message(clubs.length?"Selecciona tu club.":"No tienes equipos asignados. Solicita acceso al administrador.",!clubs.length);
 }
 async function routeUser(){
  if(busy)return;busy=true;$("loginBtn").disabled=true;
@@ -481,10 +496,7 @@ async function routeUser(){
   const roles=Array.isArray(roleResult.data)?roleResult.data:[];
   const allowedIds=new Set(roles.filter(r=>r.role==="operator"||r.role==="manager").map(r=>String(r.club_id)));
   const clubs=(clubResult.data||[]).filter(c=>isGeneral||allowedIds.has(String(c.id)));
-  if(!isGeneral&&clubs.length===1){
-   const route=safeRoute(clubs[0].slug);
-   if(route){message("Abriendo "+clubs[0].name+"…");location.replace(route);return}
-  }
+
   showClubs(clubs,isGeneral,roles);
  }catch(error){
   $("loginBox").hidden=false;$("teamsBox").hidden=true;
