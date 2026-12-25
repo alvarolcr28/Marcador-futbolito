@@ -7,12 +7,12 @@ const fs=require('node:fs');
 const base=path.resolve(__dirname,'..');
 const testUrl='http://localhost:8787/Marcador-futbolito/';
 const mockSdk=`
-const data={clubs:[{id:'club1',name:'Mala Clase',slug:'mala-clase'}],club_opponents:[{id:'op1',name:'All Rayan'}],club_competitions:[{id:'comp1',name:'Clausura Serie E',format:'eliminacion',status:'active'}],competition_fixtures:[],match_history:[]};
-let sequence=0;window.fakeDb=data;
+const data=JSON.parse(localStorage.getItem('fv-test-db')||'null')||{clubs:[{id:'club1',name:'Mala Clase',slug:'mala-clase'}],club_opponents:[{id:'op1',name:'All Rayan'}],club_competitions:[{id:'comp1',name:'Clausura Serie E',format:'eliminacion',status:'active'}],competition_fixtures:[],match_history:[]};
+let sequence=Number(localStorage.getItem('fv-test-seq')||0);window.fakeDb=data;
 export function createClient(){return {
  auth:{getUser:async()=>({data:{user:{id:'user1',email:'mock@example.test'}}})},
  rpc:async(name,params)=>{if(name==='is_platform_admin'||name==='is_club_manager')return {data:true};if(name==='get_active_match_for_operator')return {data:window.fakeLive||null};if(name==='sync_match_broadcast'){window.fakeSnapshot=params.p_snapshot;return {data:{status:params.p_snapshot.period===3?'finished':'live'}}}if(name==='archive_match_with_period_fouls'){window.fakeArchive=params;return {data:{}}}return {data:null}},
- from(table){let filter=[],mode='select',insert,one=false;const b={select(){return b},eq(k,v){filter.push([k,v]);return b},in(){return b},order(){return b},limit(){return b},range(){return b},insert(v){mode='insert';insert=v;return b},single(){one=true;return b},maybeSingle(){one=true;return b},then(resolve){let rows=data[table]||[];if(mode==='insert'){const rec={id:'generated'+(++sequence),status:'scheduled',...insert};rows.push(rec);return resolve({data:one?rec:[rec]})}const selected=rows.filter(x=>filter.every(([k,v])=>x[k]===undefined||x[k]===v));return resolve({data:one?selected[0]||null:selected})}};return b}
+ from(table){let filter=[],mode='select',insert,one=false;const b={select(){return b},eq(k,v){filter.push([k,v]);return b},in(){return b},order(){return b},limit(){return b},range(){return b},insert(v){mode='insert';insert=v;return b},single(){one=true;return b},maybeSingle(){one=true;return b},then(resolve){let rows=data[table]||[];if(mode==='insert'){const rec={id:'generated'+(++sequence),status:'scheduled',...insert};rows.push(rec);localStorage.setItem('fv-test-db',JSON.stringify(data));localStorage.setItem('fv-test-seq',String(sequence));return resolve({data:one?rec:[rec]})}const selected=rows.filter(x=>filter.every(([k,v])=>x[k]===undefined||x[k]===v));return resolve({data:one?selected[0]||null:selected})}};return b}
 }}`;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
