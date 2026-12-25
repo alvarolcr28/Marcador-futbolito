@@ -44,12 +44,18 @@ export function createClient(){return {
  try{
  await p.goto(testUrl+'?previo=1');await p.waitForFunction(()=>window.FutbolitoTorneos&&document.documentElement.classList.contains('futbolito-unlocked'));
  await p.locator('#fvDashboard').waitFor({state:'visible'});
+ assert.equal(await p.locator('#fvDashboard').evaluate(e=>getComputedStyle(e).color),'rgb(244, 237, 249)');
  await p.waitForFunction(()=>window.FutbolitoCambiarPlantel);
  await p.selectOption('#fvSquad','Mala Clase TC');
  await p.screenshot({path:'/tmp/fv-dashboard.png'});
  await p.locator('#fvPrepare').click();await p.locator('#fvNewSubmit').waitFor({state:'visible'});
  await p.waitForFunction(()=>!document.querySelector('#fvNewSubmit').disabled);
- await p.selectOption('#fvCompetition','comp1');await p.fill('#fvRound','Semifinal');await p.fill('#fvRival','ALL RAYAN');
+ await p.selectOption('#fvCompetition','comp1');
+ assert.equal(await p.locator('#fvNewMatchDialog').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(33, 26, 43)');
+ await p.click('#fvPlayoff');
+ assert.equal(await p.inputValue('#fvRound'),'Play off');
+ assert.equal(await p.locator('#fvRival').evaluate(e=>e===document.activeElement),true);
+ await p.fill('#fvRound','Semifinal');await p.fill('#fvRival','ALL RAYAN');
  await p.click('#fvNewSubmit');await p.locator('#fvBoard').waitFor({state:'visible'});
  assert.equal(await p.evaluate(()=>window.fakeDb.club_opponents.length),1,'reuses prior opponent');
  assert.equal(await p.evaluate(()=>window.fakeDb.competition_fixtures[0].round_name),'Semifinal');
@@ -89,7 +95,40 @@ export function createClient(){return {
  assert.equal(await p.locator('#pgCanvas').evaluate(e=>e.height),1920);
  await p.screenshot({path:'/tmp/fv-editor.png'});
  await p.click('#pgClose');
+ // Legacy championship selector: direct manual playoff entry.
+ await p.click('#fHubSettingsButton');
+ await p.click('#hubTabComp');
+ await p.waitForFunction(()=>[...document.querySelectorAll('#hubPrepCompetition option')].some(o=>o.value==='comp1'));
+ await p.selectOption('#hubPrepCompetition','comp1');
+ await p.selectOption('#hubPrepRound','__new_playoff__');
+ await p.locator('#fvNewMatchDialog').waitFor({state:'visible'});
+ await p.waitForFunction(()=>!document.querySelector('#fvNewSubmit').disabled);
+ assert.equal(await p.inputValue('#fvCompetition'),'comp1');
+ assert.equal(await p.inputValue('#fvRound'),'Play off');
+ assert.equal(await p.locator('#fvRival').evaluate(e=>e===document.activeElement),true);
+ await p.fill('#fvRival','Rival playoff prueba');
+ await p.click('#fvSchedule');
+ await p.waitForFunction(()=>document.querySelector('#fvNewStatus').textContent.includes('Partido programado'));
+ assert.equal(await p.evaluate(()=>window.fakeDb.competition_fixtures.find(f=>f.round_name==='Play off').competition_id),'comp1');
+ await p.click('#fvPlayoff');
+ assert.equal(await p.inputValue('#fvRound'),'Play off 2','no se reemplaza una instancia previa');
+ assert.equal(await p.evaluate(()=>window.fakeDb.competition_fixtures.length),2);
+ await p.click('#fvNewClose');
+ await p.click('#hubSettingsClose');
+ // Portal de equipos: tema oscuro y panel de avisos plegado por defecto.
+ await p.goto(testUrl+'inicio/');
+ await p.locator('#teamsBox').waitFor({state:'visible'});
+ assert.equal(await p.locator('body').evaluate(e=>e.classList.contains('management')),true);
+ assert.equal(await p.locator('#teamsBox').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(37, 29, 48)');
+ await p.locator('#pushPanel').waitFor({state:'visible'});
+ assert.equal(await p.locator('#pushPanel').evaluate(e=>e.open),false);
+ assert.equal(await p.locator('#enablePush').isVisible(),false);
+ assert.ok((await p.locator('#pushPanel').boundingBox()).height<=50);
+ await p.locator('#pushPanel summary').click();
+ assert.equal(await p.locator('#enablePush').isVisible(),true);
+ await p.locator('#pushPanel summary').click();
+ await p.screenshot({path:'/tmp/fv-clubs.png'});
  assert.deepEqual(errors,[]);
- console.log('PASS: mock authenticated dashboard, duplicate rival reuse, fixture association, all modes, undo, auxiliary pause, configured sanction, additional after reload, halftime and archive.');
+ console.log('PASS: mock authenticated dashboard, duplicate rival reuse, fixture association, all modes, undo, auxiliary pause, configured sanction, additional after reload, halftime, archive, playoff, dark club portal and discreet access alerts.');
  }catch(e){console.error('ERRORS:',errors);await p.screenshot({path:'/tmp/fv-error.png'});throw e}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
