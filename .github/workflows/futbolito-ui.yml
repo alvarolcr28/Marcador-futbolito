@@ -15,7 +15,9 @@ jobs:
         with:
           node-version: '22'
       - name: Relojes y sanciones
-        run: node tests/clock-core.cjs
+        run: |
+          node tests/clock-core.cjs
+          node tests/rival-core.cjs
       - name: Instalar navegador de prueba
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1

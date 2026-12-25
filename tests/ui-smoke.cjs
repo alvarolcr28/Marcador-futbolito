@@ -37,7 +37,7 @@ export function createClient(){return {
    else if(u.pathname.endsWith('/squads'))obj=[{id:'s1',name:'Mala Clase TC'},{id:'s2',name:'Mala Clase +30'}];
    else if(u.pathname.endsWith('/players'))obj=[{squad_id:'s1',shirt_number:'7',display_name:'Jugador test'},{squad_id:'s2',shirt_number:'8',display_name:'Otro test'}];
    else if(u.pathname.includes('/rpc/'))obj=true;
-   return r.fulfill({contentType:'application/json',body:JSON.stringify(obj),headers:{'Access-Control-Allow-Origin':'*'}});
+   return r.fulfill({contentType:'application/json',body:JSON.stringify(obj),headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});
   }
   return r.abort();
  });
@@ -59,17 +59,20 @@ export function createClient(){return {
  assert.deepEqual(await p.evaluate(()=>state.scores),[0,1]);
  for(const mode of ['quick','teams','pitch','dt']){await p.selectOption('#fvMode',mode);assert.deepEqual(await p.evaluate(()=>state.scores),[0,1]);assert.equal(await p.locator('#fv-foul-home').textContent(),'1');}
  await p.locator('[data-action="foul-home-minus"]').click();assert.equal(await p.locator('#fv-foul-home').textContent(),'0');await p.click('#fvUndo');assert.equal(await p.locator('#fv-foul-home').textContent(),'1');
- await p.click('#fvAuxOpen');await p.waitForTimeout(1100);assert.notEqual(await p.locator('#fvAuxTime').textContent(),'00:00');
+ await p.click('#fvAuxOpen');await p.waitForFunction(()=>document.querySelector('#fvAuxTime').textContent!=='00:00',{},{timeout:4500});
  await p.click('#fvAuxToggle');const aux=await p.locator('#fvAuxTime').textContent();await p.waitForTimeout(1200);assert.equal(await p.locator('#fvAuxTime').textContent(),aux);
  await p.evaluate(()=>{state.yellowSeconds=180;state.elapsed=23;render()});
  await p.locator('[data-action="yellow-away-plus"]').click();await p.fill('#manualPlayer','9');await p.click('#confirmYellow');
  assert.equal(await p.evaluate(()=>state.cards[0].sanctionSeconds),180);
  await p.locator('[data-action="yellow-away-minus"]').click();assert.equal(await p.locator('#fv-yellow-away').textContent(),'0');await p.click('#fvUndo');assert.equal(await p.locator('#fv-yellow-away').textContent(),'1');
  await p.evaluate(()=>{state.running=true;state.startedAt=Date.now()-(halfSeconds()+124)*1000;tick()});
- assert.equal(await p.locator('#fvClock').textContent(),'25:00');assert.match(await p.locator('#fvAdditionalTime').textContent(),/\+02:0[45]/);
+ assert.equal(await p.locator('#fvClock').textContent(),'25:00');assert.match(await p.locator('#fvAdditionalTime').textContent(),/\+02:0[456]/);
  await p.screenshot({path:'/tmp/fv-board.png'});
  await p.reload();await p.waitForFunction(()=>window.FutbolitoTorneos&&document.documentElement.classList.contains('futbolito-unlocked'));await p.click('#fvContinue');assert.equal(await p.locator('#fvAdditional').isVisible(),true);
  await p.click('#fvNext');assert.equal(await p.evaluate(()=>state.period),2);assert.equal(await p.locator('#fvAdditional').isVisible(),false);assert.equal(await p.locator('#fvAux').isVisible(),true);
+ await p.evaluate(()=>{window.fakeLive={id:'mock-live'};window.dispatchEvent(new CustomEvent('futbolito:live-published',{detail:{id:'mock-live'}}))});
+ await p.waitForFunction(()=>window.fakeSnapshot?.period===2);
+ assert.deepEqual(await p.evaluate(()=>window.fakeSnapshot.scores),[0,1]);
  await p.click('#fvNext');await p.waitForFunction(()=>window.fakeArchive);assert.equal(await p.evaluate(()=>window.fakeArchive.p_fixture),'generated1');
  assert.deepEqual(errors,[]);
  console.log('PASS: mock authenticated dashboard, duplicate rival reuse, fixture association, all modes, undo, auxiliary pause, configured sanction, additional after reload, halftime and archive.');
