@@ -1,0 +1,31 @@
+name: Futbolito · pruebas
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Relojes y sanciones
+        run: node tests/clock-core.cjs
+      - name: Instalar navegador de prueba
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Prueba de interfaz sin datos reales
+        run: node tests/ui-smoke.cjs
+      - name: Capturas de diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: futbolito-ui
+          path: /tmp/fv-*.png
+          if-no-files-found: ignore
