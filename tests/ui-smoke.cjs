@@ -74,6 +74,21 @@ export function createClient(){return {
  await p.waitForFunction(()=>window.fakeSnapshot?.period===2);
  assert.deepEqual(await p.evaluate(()=>window.fakeSnapshot.scores),[0,1]);
  await p.click('#fvNext');await p.waitForFunction(()=>window.fakeArchive);assert.equal(await p.evaluate(()=>window.fakeArchive.p_fixture),'generated1');
+ await p.waitForFunction(()=>!state.archivePending);
+ await p.click('#fvNew');await p.waitForFunction(()=>!document.querySelector('#fvNewSubmit').disabled);
+ await p.selectOption('#fvCompetition','');assert.equal(await p.locator('#fvRoundFields').isVisible(),false);
+ await p.fill('#fvRival','Rival de prueba nuevo');await p.click('#fvNewSubmit');await p.locator('#fvNewMatchDialog').waitFor({state:'hidden'});
+ assert.equal(await p.evaluate(()=>state.matchContext.competitionId),null);
+ assert.equal(await p.evaluate(()=>window.fakeDb.club_opponents.length),2);
+ assert.equal(await p.evaluate(()=>window.fakeDb.competition_fixtures.length),1);
+ await p.click('#fHubShareButton');await p.click('#hubPhoto');await p.click('#hubSocialPregame');
+ await p.locator('#pgCanvas').waitFor({state:'visible'});await p.selectOption('#pgLayer','group');
+ await p.locator('#pgOpacity').evaluate(e=>{e.value=72;e.dispatchEvent(new Event('input'))});
+ assert.equal(await p.locator('#pgOpacityOut').textContent(),'72%');
+ await p.selectOption('#pgLayer','header');await p.selectOption('#pgFormat','story');
+ assert.equal(await p.locator('#pgCanvas').evaluate(e=>e.height),1920);
+ await p.screenshot({path:'/tmp/fv-editor.png'});
+ await p.click('#pgClose');
  assert.deepEqual(errors,[]);
  console.log('PASS: mock authenticated dashboard, duplicate rival reuse, fixture association, all modes, undo, auxiliary pause, configured sanction, additional after reload, halftime and archive.');
  }catch(e){console.error('ERRORS:',errors);await p.screenshot({path:'/tmp/fv-error.png'});throw e}finally{await browser.close()}
