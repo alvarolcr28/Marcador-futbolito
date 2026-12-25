@@ -11,7 +11,7 @@ save=function(...args){
  originalSave.apply(this,args);
  try{
   const n=state.homeTeam;
-  if(names.includes(n))localStorage.setItem(key(n),JSON.stringify({...state,running:false,startedAt:0}));
+  if(names.includes(n))localStorage.setItem(key(n),JSON.stringify(state));
  }catch(e){console.warn("No se pudo guardar el plantel",e);}
 };
 save(); // Migración no destructiva del partido que ya estaba en uso.
@@ -35,19 +35,23 @@ function selectSquad(next){
  const previous=state.homeTeam;
  if(!names.includes(next)||!state.teams[next]){updateButtons();return false;}
  if(next===previous){updateButtons();return true;}
+ if(state.archivePending){alert("El resultado aún está pendiente de sincronización. Intenta guardarlo antes de cambiar de plantel.");updateButtons();return false;}
  $("homeTeam").value=previous;
  if(hasActivity()&&!confirm("El partido de "+previous+" tiene registros. Se guardará y quedará pausado. ¿Cambiar a "+next+"?")){
   updateButtons();return false;
  }
  // Pausar y conservar el marcador ANTES de cambiar cualquier dato visible.
- if(state.running)stop();else save();
+ if(state.running)stop();
+
+ if(state.auxClock?.startedAt){state.auxClock.elapsedMs+=Date.now()-state.auxClock.startedAt;state.auxClock.startedAt=0;}
+ save();
  let restore=null;
  try{const raw=localStorage.getItem(key(next));if(raw)restore=JSON.parse(raw);}
  catch(e){console.warn("Estado anterior inválido para "+next,e);}
  const teams=state.teams;
  const blank={period:1,elapsed:0,running:false,startedAt:0,scores:[0,0],
   periodFouls:[0,0],totalFouls:[0,0],cards:[],redCards:[],goals:[],
-  awayName:"Rival",halfMinutes:25,archiveId:null,archivePending:false,firstHalfFouls:null};
+  awayName:"Rival",halfMinutes:25,additionalAt:0,additionalPaused:0,completedPlaySeconds:0,auxClock:null,penalties:null,matchContext:null,matchPrepared:false,localMatchId:null,yellowSeconds:120,archiveId:null,archivePending:false,firstHalfFouls:null};
  state={...state,...blank,...(restore||{}),teams,homeTeam:next,running:false,startedAt:0};
  $("homeTeam").value=next;
  $("awayName").value=state.awayName||"Rival";

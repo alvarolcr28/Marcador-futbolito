@@ -75,8 +75,11 @@
 <div id="hubGame" class="fhub-tab-panel fhub-layout">
  <div id="hubDuration"></div>
  <div class="fhub-line"><strong>Reglas del partido</strong>
- <label class="fhub-switch"><input id="hubYellowPopup" type="checkbox" checked> Mostrar aviso flotante de amarilla (2 minutos)</label>
+ <label class="fhub-switch"><input id="hubYellowPopup" type="checkbox" checked> Mostrar aviso flotante de amarilla</label>
  <p class="fhub-small">Si lo ocultas, la tarjeta y la sanción siguen registradas. Solamente desaparece el aviso flotante.</p>
+ <label class="fhub-field">Duración de la sanción amarilla (minutos)<input id="hubYellowMinutes" type="number" min="0.5" max="30" step="0.5" value="2"></label>
+ <label class="fhub-field">Modo de control<select id="hubMode"><option value="dt">Modo DT</option><option value="quick">Control rápido</option><option value="teams">Dos equipos</option><option value="pitch">Modo cancha</option><option value="classic">Vista detallada</option></select></label>
+ <label class="fhub-field">Apariencia<select id="hubAppearance"><option value="auto">Según el modo</option><option value="dark">Oscuro</option><option value="light">Claro</option><option value="contrast">Alto contraste</option></select></label>
  <label class="fhub-switch"><input id="hubResetFouls" type="checkbox" checked> Reiniciar faltas al comenzar el segundo tiempo</label>
  <p class="fhub-small">Desactivado: el contador continúa sin reiniciarse. El acumulado del partido sigue registrado.</p>
  </div>

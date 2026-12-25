@@ -1,0 +1,12 @@
+:root{color-scheme:light;--bg:#faf5ef;--panel:#fffdfa;--panel2:#f3e8f3;--border:#ded0e2;--text:#42204e;--muted:#755c7b;--purple:#70258c;--green:#20714c;--red:#9a294b;--gold:#9b600f}
+body{background:radial-gradient(ellipse at 40% -12%,#e9d9ee 0,#faf5ef 70%)!important;color:#42204e!important}
+.card{background:#fffdfa!important;border-color:#dfd1e1!important;box-shadow:0 6px 24px #61346b13!important;border-radius:20px!important}
+input,select,textarea{background:#fff!important;color:#42204e!important;border-color:#d8c5dd!important}
+button{background:#ece0f1!important;color:#4b285b!important;border-color:#dac5e1!important}
+button.primary,.primary{background:#70258c!important;color:#fff!important;border-color:#70258c!important}
+button.danger,.danger{background:#f8e0e7!important;color:#912543!important;border-color:#e1b3c2!important}
+a{color:#70258c!important}nav a{background:#eee3f1;border-color:#decce4!important}
+.entry,.stat,.status,.link-result{background:#f5eaf5!important;color:#42204e!important;border-color:#d9c7df!important}
+.status.error{background:#fbe5e9!important;color:#99334d!important}
+.role,.pill{background:#e6d5ed!important;color:#542563!important;border-color:#ccb4d5!important}
+.pill.ok{color:#1b7040!important}.pill.wait{color:#886216!important}.pill.off{color:#9a294b!important}

@@ -30,6 +30,7 @@
  document.head.append(styles);
  let mode="score",image=null,photoUrl=null;
  const canvas=$("socialArtCanvas"),ctx=canvas.getContext("2d");
+ const photoEditor=window.FutbolitoFoto?.(modal.querySelector(".social-art-fields"),canvas,render);
  const get=x=>String(x??"").trim();
  const total=s=>Array.isArray(s)?s:[],
        themeColor=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue("--green").trim();return /^#[0-9a-f]{3,8}$/i.test(c)?c:"#a98aeb"};
@@ -44,8 +45,8 @@
  function background(W,H){
   const focus=$("socialArtTheme").value==="impact";
   const gradient=ctx.createLinearGradient(0,0,W,H);
-  gradient.addColorStop(0,focus?"#24394a":"#151f2c");
-  gradient.addColorStop(0.6,focus?"#111b2c":"#0c151f");
+  gradient.addColorStop(0,focus?"#39224d":"#21152d");
+  gradient.addColorStop(0.6,focus?"#21152f":"#17111f");
   gradient.addColorStop(1,"#080c15");
   ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);
   ctx.fillStyle=themeColor();ctx.fillRect(0,0,13,H);
@@ -56,6 +57,7 @@
   }
  }
  function photoCover(box){
+  if(photoEditor)return photoEditor.paint(ctx,image,box);
   if(!image||!image.naturalWidth||!image.naturalHeight)return false;
   const w=image.naturalWidth,h=image.naturalHeight,scale=Math.max(box.w/w,box.h/h);
   const dw=w*scale,dh=h*scale;
@@ -158,7 +160,7 @@
   $("socialArtSubtitle").value="";
   $("socialArtStatus").textContent="";
   $("socialArtFormat").value="post";
-  image=null;$("socialArtPhoto").value="";
+  image=null;$("socialArtPhoto").value="";photoEditor?.visible(mode==="score");photoEditor?.reset();
   render();modal.showModal();
  }
  function inform(s,err=false){$("socialArtStatus").textContent=s;$("socialArtStatus").style.color=err?"#ffb2be":"#c7efdd"}

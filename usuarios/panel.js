@@ -80,7 +80,7 @@ async function loadCurrent(){
  const select=$("clubSelect"),previous=activeClub?.id;
  select.replaceChildren();
  clubs.forEach(c=>select.append(option(c.id,c.name)));
- activeClub=clubs.find(c=>c.id===previous)||clubs[0]||null;
+ activeClub=clubs.find(c=>c.id===previous)||clubs.find(c=>c.slug===new URLSearchParams(location.search).get("club"))||clubs[0]||null;
  if(activeClub)select.value=activeClub.id;
  const roleSelector=$("inviteRole"),managerOption=[...roleSelector.options].find(o=>o.value==="manager");
  if(managerOption)managerOption.hidden=!isPlatformAdmin;

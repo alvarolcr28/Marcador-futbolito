@@ -66,7 +66,7 @@ function clockValue(){
 function renderClock(){
  if(!current)return;
  $("clock").textContent=fmt(clockValue());
- if(Date.now()-lastSuccess>17000&&current.status!=="finished"){
+ if((Date.now()-lastSuccess>17000||Date.now()-new Date(current.snapshot?.synced_at||current.published_at).getTime()>18000)&&current.status!=="finished"){
   $("availability").textContent="⚠️ Conexión interrumpida · esperando reconexión";
  }
 }
@@ -111,7 +111,7 @@ function apply(data){
  const period=Number(s.period)||1;
  if(live){
   $("period").textContent=period===1?"Primer tiempo":"Segundo tiempo";
-  $("clockState").textContent=s.running?"● Transmisión en vivo":"Cronómetro en pausa";
+  $("clockState").textContent=s.running?"● Transmisión en vivo":Number(s.elapsed)>=(Number(s.half_minutes)||25)*60?"Tiempo reglamentario cumplido":"Cronómetro en pausa";
   $("availability").innerHTML='<span class="live"></span>Enlace público activo · Marcador en vivo';
   $("footer").innerHTML="◉ Vista de solo lectura<br><span class='note'>Sigue el partido sin registrarte. No se pueden realizar cambios.</span>";
  }else{

@@ -32,13 +32,14 @@
  <p class="fhub-small" id="pgHomeLogoInfo">El escudo local predeterminado se recupera de Ajustes, si está guardado. Si falta algún escudo, se muestran las iniciales del equipo.</p>
  <div class="pg-panel">
   <label class="fhub-field">Elemento que deseas ajustar
-   <select id="pgLayer"><option value="background">Foto de fondo</option><option value="home">Escudo local</option><option value="away">Escudo visitante</option></select>
+   <select id="pgLayer"><option value="background">Foto de fondo</option><option value="home">Escudo local</option><option value="away">Escudo visitante</option><option value="group">Ambos escudos y VS</option><option value="header">Título y campeonato</option><option value="names">Nombres de equipos</option><option value="details">Datos del encuentro</option></select>
   </label>
   <div class="pg-sliders">
    <label class="fhub-field">Tamaño / zoom <input type="range" id="pgScale" min="50" max="250" value="100" step="1"><output id="pgScaleOut">100%</output></label>
    <label class="fhub-field">Giro <input type="range" id="pgRotation" min="-180" max="180" value="0" step="1"><output id="pgRotationOut">0°</output></label>
    <label class="fhub-field">Posición horizontal <input type="range" id="pgX" min="0" max="100" value="50" step="1"><output id="pgXOut">50%</output></label>
    <label class="fhub-field">Posición vertical <input type="range" id="pgY" min="0" max="100" value="50" step="1"><output id="pgYOut">50%</output></label>
+ <label class="fhub-field">Opacidad <input type="range" id="pgOpacity" min="10" max="100" value="100" step="1"><output id="pgOpacityOut">100%</output></label>
   </div>
   <div class="pg-help"><strong>🤏 Para editar la imagen:</strong> mueve, amplía y gira con <strong>dos dedos</strong> sobre la vista previa. Con <strong>uno</strong> puedes deslizar la página. En computador, utiliza los controles de arriba.</div>
   <div class="fhub-actions"><button class="btn" id="pgResetLayer" type="button">↻ Centrar elemento seleccionado</button><button class="btn" id="pgRemoveLayer" type="button">Quitar imagen seleccionada</button></div>
@@ -68,9 +69,13 @@
  const canvas=$("pgCanvas"),cx=canvas.getContext("2d");
  const images={background:null,home:null,away:null};
  const urls={background:null,home:null,away:null};
- const defaults={background:{x:.5,y:.5,scale:1,angle:0},
-   home:{x:.235,y:.50,scale:1,angle:0},
-   away:{x:.765,y:.50,scale:1,angle:0}};
+ const defaults={background:{x:.5,y:.5,scale:1,angle:0,opacity:1},
+   home:{x:.235,y:.50,scale:1,angle:0,opacity:1},
+   away:{x:.765,y:.50,scale:1,angle:0,opacity:1},
+   group:{x:.5,y:.5,scale:1,angle:0,opacity:1},
+   header:{x:.5,y:.095,scale:1,angle:0,opacity:1},
+   names:{x:.5,y:.645,scale:1,angle:0,opacity:1},
+   details:{x:.5,y:.85,scale:1,angle:0,opacity:1}};
  const layers=JSON.parse(JSON.stringify(defaults));
  let gesture=null,activeLayer="background";
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -112,7 +117,7 @@
    const cover=Math.max((W*cos+H*sin)/iw,(H*cos+W*sin)/ih)*a.scale;
    const dw=iw*cover,dh=ih*cover;
    cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();
-   cx.translate(W*a.x,H*a.y);cx.rotate(rad);
+   cx.translate(W*a.x,H*a.y);cx.rotate(rad);cx.globalAlpha=a.opacity;
    cx.drawImage(img,-dw/2,-dh/2,dw,dh);cx.restore();
   }else{
    cx.save();cx.strokeStyle="#ffffff21";cx.lineWidth=4;
@@ -136,7 +141,7 @@
   const a=layers[side],img=images[side];
   const base=Math.min(W*.26,H*.18);
   const size=base*a.scale,x=W*a.x,y=H*a.y;
-  cx.save();cx.translate(x,y);cx.rotate(a.angle*Math.PI/180);
+  cx.save();cx.translate(x,y);cx.rotate(a.angle*Math.PI/180);cx.globalAlpha*=a.opacity;
   cx.shadowColor="#00000091";cx.shadowBlur=25;cx.shadowOffsetY=9;
   cx.fillStyle="#071421dc";cx.beginPath();cx.arc(0,0,size*.54,0,Math.PI*2);cx.fill();
   cx.shadowBlur=0;cx.shadowOffsetY=0;
@@ -156,6 +161,10 @@
   }
   cx.restore();
  }
+ function transformBlock(layer,W,H){
+  const v=layers[layer],d=defaults[layer];cx.save();
+  cx.translate(v.x*W,v.y*H);cx.rotate(v.angle*Math.PI/180);cx.scale(v.scale,v.scale);cx.translate(-d.x*W,-d.y*H);cx.globalAlpha*=v.opacity;
+ }
  function draw(preview=true){
   if(!cx)return;
   const W=1080,H=$("pgFormat").value==="story"?1920:1350;
@@ -163,19 +172,26 @@
   drawBackground(W,H);
   const theme=$("pgTheme").value,c=theme==="editorial"?"#e5edf6":theme==="stadium"?"#aee5cd":accent();
   // Etiqueta superior, lectura clara sobre la fotografía.
+  transformBlock("header",W,H);
   cx.fillStyle=theme==="broadcast"?"#101d30ee":"#0b1525c9";
   round(63,59,W-126,135,18);cx.fill();
   label($("pgTitle").value||"PRÓXIMO PARTIDO",W/2,122,905,58,"#fff","center",950);
   label($("pgCompetition").value||"FUTBOLITO · PREVIA",W/2,163,914,29,c,"center",840);
-  // Fila central de clubes. Para mover cada escudo se elige su capa.
+  cx.restore();
+  // Fila central de clubes. Ajuste conjunto e individual.
+  transformBlock("group",W,H);
   paintCrest("home",W,H,preview);
   paintCrest("away",W,H,preview);
   label("VS",W/2,H*.512,185,74,c,"center",950);
+  cx.restore();
+  transformBlock("names",W,H);
   const headingY=H*.645;
   cx.fillStyle="#040c17ec";round(57,headingY-66,W-114,130,16);cx.fill();
   label($("pgHome").value||"LOCAL",W*.265,headingY+4,W*.42,43,"#fff","center",930);
   label($("pgAway").value||"VISITA",W*.735,headingY+4,W*.42,43,"#fff","center",930);
+  cx.restore();
   // Datos de la jornada, siempre editables.
+  transformBlock("details",W,H);
   const footerY=H===1350?H*.73:H*.78;
   cx.fillStyle="#081320ef";round(66,footerY,948,H-footerY-71,19);cx.fill();
   cx.fillStyle=c;cx.fillRect(97,footerY+23,886,6);
@@ -190,6 +206,7 @@
   label($("pgVenue").value||"SEDE POR CONFIRMAR",W/2,footerY+196,900,31,"#dee7ef","center",790);
   const tagline=$("pgTagline").value;
   if(tagline)label(tagline,W/2,Math.min(H-114,footerY+257),920,28,"#c7d7e4","center",720);
+  cx.restore();
   cx.fillStyle=c;cx.fillRect(0,H-14,W,14);
   if(preview&&activeLayer==="background"){
    cx.save();cx.strokeStyle="#ffe090aa";cx.lineWidth=3;cx.setLineDash([16,14]);
@@ -208,8 +225,9 @@
   zoom.value=String(Math.round(a.scale*100));
   angle.value=String(Math.round(a.angle));
   $("pgX").value=String(Math.round(a.x*100));
-  $("pgY").value=String(Math.round(a.y*100));
-  for(const id of ["pgScale","pgRotation","pgX","pgY"]){
+  $("pgY").value=String(Math.round(a.y*100));$("pgOpacity").value=Math.round(a.opacity*100);
+  $("pgRemoveLayer").hidden=!["background","home","away"].includes(activeLayer);
+  for(const id of ["pgScale","pgRotation","pgX","pgY","pgOpacity"]){
    const unit=id==="pgRotation"?"°":"%";
    $(id+"Out").textContent=$(id).value+unit;
   }
@@ -217,10 +235,10 @@
  function readControls(){
   const a=selected();
   a.scale=Number($("pgScale").value)/100;a.angle=Number($("pgRotation").value);
-  a.x=Number($("pgX").value)/100;a.y=Number($("pgY").value)/100;
+  a.x=Number($("pgX").value)/100;a.y=Number($("pgY").value)/100;a.opacity=Number($("pgOpacity").value)/100;
   syncControls();draw();
  }
- for(const id of ["pgScale","pgRotation","pgX","pgY"])$(id).addEventListener("input",readControls);
+ for(const id of ["pgScale","pgRotation","pgX","pgY","pgOpacity"])$(id).addEventListener("input",readControls);
  $("pgLayer").addEventListener("change",()=>{
   activeLayer=$("pgLayer").value;gesture=null;syncControls();draw();
  });
@@ -230,7 +248,7 @@
  });
  $("pgRemoveLayer").addEventListener("click",()=>{
   if(activeLayer==="background"){images.background=null;$("pgBackground").value="";}
-  else{images[activeLayer]=null;$(activeLayer==="home"?"pgLogoHome":"pgLogoAway").value="";}
+  else if(["home","away"].includes(activeLayer)){images[activeLayer]=null;$(activeLayer==="home"?"pgLogoHome":"pgLogoAway").value="";}else return;
   syncControls();draw();status("Imagen retirada. Si falta un escudo se mostrarán las iniciales.");
  });
  const fileFields=[["pgBackground","background",15*1024*1024],
@@ -404,9 +422,9 @@
   $("pgTitle").value="PRÓXIMO PARTIDO";
   $("pgHome").value=localName();
   $("pgAway").value=awayName();
-  $("pgCompetition").value="";
+  $("pgCompetition").value=state?.matchContext?.competitionName||"";
   $("pgTagline").value="";
-  $("pgVenue").value="";
+  $("pgVenue").value=state?.matchContext?.venue||"";
   $("pgDate").value="";
   $("pgTime").value="";
   $("pgFormat").value="post";
